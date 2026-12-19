@@ -1,0 +1,56 @@
+package com.dharti360.api.equipment;
+
+import com.dharti360.api.equipment.model.EquipmentCondition;
+import com.dharti360.api.equipment.model.FuelType;
+import com.dharti360.api.equipment.service.OperatorEquipmentService;
+import com.dharti360.api.equipment.view.EquipmentDetails;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.web.server.ResponseStatusException;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import static org.junit.jupiter.api.Assertions.*;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
+        "spring.datasource.url=jdbc:h2:mem:operator-equipment-test",
+        "dharti.temp.seed=true"
+})
+class OperatorEquipmentIntegrationTest {
+    @Autowired OperatorEquipmentService equipment;
+
+    @Test
+    void tracksEachSelfPropelledUnitOnceAndValidatesVehicleDetails() {
+        var fleet = equipment.list();
+        assertEquals(10, fleet.size());
+        assertEquals(8, fleet.stream().filter(unit -> unit.equipmentType().equals("Tractor")).count());
+        assertEquals(2, fleet.stream().filter(unit -> unit.equipmentType().equals("Harvester")).count());
+        assertEquals(10, fleet.stream().map(unit -> unit.serialId()).distinct().count());
+        var first = fleet.getFirst();
+        assertEquals(EquipmentCondition.UNKNOWN, first.details().conditionStatus());
+        assertNull(first.details().registrationNumber());
+
+        equipment.syncFleet();
+        assertEquals(10, equipment.list().size());
+
+        var saved = equipment.update(first.serialId(), details("MH 12 AB 1234", new BigDecimal("124.50"), 1));
+        assertEquals("MH12AB1234", saved.details().registrationNumber());
+        assertEquals(new BigDecimal("124.50"), saved.details().odometerKm());
+        assertEquals(new BigDecimal("5.25"), saved.details().engineHours());
+        assertEquals(EquipmentCondition.GOOD, equipment.get(first.serialId()).details().conditionStatus());
+
+        assertThrows(ResponseStatusException.class, () ->
+                equipment.update(fleet.get(1).serialId(), details("MH12AB1234", BigDecimal.ZERO, 2)));
+        assertThrows(ResponseStatusException.class, () ->
+                equipment.update(first.serialId(), details("MH12AB1234", new BigDecimal("-1"), 1)));
+        equipment.syncFleet();
+        assertEquals("MH12AB1234", equipment.get(first.serialId()).details().registrationNumber());
+    }
+
+    private EquipmentDetails details(String registration, BigDecimal odometer, int identity) {
+        return new EquipmentDetails("SERIAL-DEMO-" + identity, registration, "CHASSIS-DEMO-" + identity, "Demo manufacturer",
+                "Demo model", 2020, EquipmentCondition.GOOD, "Test inspection", odometer,
+                new BigDecimal("5.25"), FuelType.DIESEL, new BigDecimal("8.50"),
+                new BigDecimal("3.25"), LocalDate.of(2025, 1, 1), LocalDate.of(2026, 1, 1), null);
+    }
+}

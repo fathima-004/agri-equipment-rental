@@ -5,6 +5,7 @@ import com.dharti360.api.tempdata.repository.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -29,6 +30,7 @@ public class TempDemoSeeder {
         this.enabled = enabled;
     }
 
+    @Order(10)
     @EventListener(ApplicationReadyEvent.class)
     public void seed() {
         if (!enabled || machines.count() > 0) return;

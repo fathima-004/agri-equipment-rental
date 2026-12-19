@@ -24,6 +24,9 @@ public class EquipmentType {
     @Column(nullable = false)
     private int sortOrder;
 
+    @Column(nullable = false)
+    private boolean requiresOperator;
+
     protected EquipmentType() {}
 
     public String getType() { return type; }
@@ -34,4 +37,5 @@ public class EquipmentType {
     public long getRatePaisePerHour() { return ratePaisePerHour; }
     public long getDepositPaise() { return depositPaise; }
     public int getSortOrder() { return sortOrder; }
+    public boolean isRequiresOperator() { return requiresOperator; }
 }

@@ -68,3 +68,17 @@ preferred language. Sarpanch registration also asks for the gram panchayat name.
 the equipment they can operate and enter their years of experience. Each profile has its own numeric
 ID and a unique foreign key to user_accounts. Existing accounts can complete their profile from the
 role workspace. Self-registered roles do not imply official or professional certification.
+
+## Operator-required equipment
+
+The equipment catalogue marks self-propelled categories with requires_operator. Currently Tractor
+and Harvester require operators. Seed drills and straw reapers are tractor-mounted attachments.
+
+operator_equipment stores one row per physical unit, with a generated serial ID and a unique link
+to the inventory machine ID. Optional fields include manufacturer serial, vehicle registration,
+chassis number, make/model/year, condition and notes, odometer kilometres, engine operating hours,
+fuel type, mileage (km/litre), consumption (litres/hour), and inspection/service dates.
+Missing readings and registrations remain null until staff records them.
+
+Staff and admins can list and update records using /api/staff/operator-equipment or
+/api/admin/operator-equipment. Operator allocation remains separate from the equipment record.
