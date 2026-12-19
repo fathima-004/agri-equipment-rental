@@ -2,6 +2,9 @@ import { GoogleButton } from './GoogleButton';
 import { roles, RoleIcon } from './RolePicker';
 import { FarmerFields } from '../../farmer/components/FarmerFields';
 import '../../farmer/farmer-profile.css';
+import { SarpanchFields } from '../../sarpanch/SarpanchFields';
+import { OperatorFields } from '../../operator/OperatorFields';
+import '../../profile/role-profile.css';
 
 export function RoleSignup({ role, profile, name, onNameChange, onBack, onGoogle, onRegister, onSignOut, busy, googleEnabled }) {
   const selected = roles.find(item => item.value === role);
@@ -18,6 +21,8 @@ export function RoleSignup({ role, profile, name, onNameChange, onBack, onGoogle
       <form className="registration-form" onSubmit={onRegister}>
         <label className="field">Full name<input required maxLength={100} autoComplete="name" value={name} onChange={onNameChange}/></label>
         {role === 'FARMER' && <FarmerFields/>}
+        {role === 'SARPANCH' && <SarpanchFields/>}
+        {role === 'OPERATOR' && <OperatorFields/>}
         <button className="primary-button" disabled={busy}>{busy ? 'Please wait…' : 'Create account'}<span aria-hidden="true">→</span></button>
       </form>
       <div className="form-footer"><button type="button" className="text-button" onClick={onSignOut}>Use another account</button></div>

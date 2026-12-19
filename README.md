@@ -60,3 +60,11 @@ a verified Google identity claims them. The UUID remains a unique application id
 After Google sign-in, the server redirects registered users to /farmer, /sarpanch, /operator,
 /staff or /admin using the saved account role. New Google users choose a public registration role.
 The frontend also corrects a signed-in user who navigates to a different workspace URL.
+
+## Sarpanch and Operator profiles
+
+Both collect a mobile number, village/locality, district, state, mandatory six-digit PIN code and
+preferred language. Sarpanch registration also asks for the gram panchayat name. Operators select
+the equipment they can operate and enter their years of experience. Each profile has its own numeric
+ID and a unique foreign key to user_accounts. Existing accounts can complete their profile from the
+role workspace. Self-registered roles do not imply official or professional certification.

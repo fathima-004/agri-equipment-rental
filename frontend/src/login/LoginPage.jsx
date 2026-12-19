@@ -7,6 +7,8 @@ import { AdminPortal } from './components/AdminPortal';
 import { RoleSignup } from './components/RoleSignup';
 import { RoleHome } from '../views/RoleHome';
 import { readFarmerFields } from '../farmer/components/FarmerFields';
+import { readSarpanchFields } from '../sarpanch/SarpanchFields';
+import { readOperatorFields } from '../operator/OperatorFields';
 
 const protectedHomes = new Set(['/farmer', '/sarpanch', '/operator', '/staff', '/admin']);
 
@@ -108,7 +110,9 @@ export default function LoginPage() {
     setBusy(true); setError('');
     try {
       const farmerProfile = role === 'FARMER' ? readFarmerFields(event.currentTarget) : null;
-      const registered = await auth.register({ name, role, farmerProfile });
+      const sarpanchProfile = role === 'SARPANCH' ? readSarpanchFields(event.currentTarget) : null;
+      const operatorProfile = role === 'OPERATOR' ? readOperatorFields(event.currentTarget) : null;
+      const registered = await auth.register({ name, role, farmerProfile, sarpanchProfile, operatorProfile });
       sessionStorage.removeItem('signupRole');
       location.replace(registered.homePath);
     } catch (failure) { setError(failure.message); }

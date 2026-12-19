@@ -1,0 +1,8 @@
+.equipment-options { border:0; margin:.2rem 0 1.1rem; padding:0; min-width:0; }
+.equipment-options legend { font-size:.84rem; font-weight:650; }
+.equipment-options .profile-hint { margin:.35rem 0 .65rem; font-size:.77rem; }
+.equipment-grid { display:grid; grid-template-columns:1fr 1fr; gap:.45rem; }
+.equipment-grid label { display:flex; align-items:center; gap:.6rem; padding:.7rem; border:1px solid var(--line); border-radius:8px; background:white; font-size:.83rem; cursor:pointer; }
+.equipment-grid label:has(input:checked) { border-color:var(--teal); background:#eef8f5; }
+.equipment-grid input { accent-color:var(--teal); }
+@media(max-width:360px) { .equipment-grid { grid-template-columns:1fr; } }

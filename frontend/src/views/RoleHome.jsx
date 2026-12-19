@@ -1,5 +1,6 @@
 import './role-home.css';
 import { FarmerProfile } from '../farmer/FarmerProfile';
+import { RoleProfileCard } from '../profile/RoleProfileCard';
 
 const copy = {
   FARMER: { title: 'Farmer workspace', description: 'Manage your equipment rental activity here.' },
@@ -28,6 +29,7 @@ export function RoleHome({ account, onSignOut, busy, error }) {
         </dl>
       </article>
       {account.role === 'FARMER' && <FarmerProfile/>}
+      {['SARPANCH', 'OPERATOR'].includes(account.role) && <RoleProfileCard role={account.role}/>}
       <p className="workspace-note">Your role-specific features will appear here as they are developed.</p>
     </section>
   </main>;

@@ -2,6 +2,8 @@ package com.dharti360.api.login.controller;
 
 import com.dharti360.api.login.model.*;
 import com.dharti360.api.farmer.view.FarmerProfileInput;
+import com.dharti360.api.sarpanch.view.SarpanchProfileInput;
+import com.dharti360.api.operator.view.OperatorProfileInput;
 import com.dharti360.api.login.view.AccountView;
 import com.dharti360.api.login.service.*;
 import jakarta.servlet.http.*;
@@ -28,7 +30,8 @@ public class LoginController {
         this.googleConfig = googleConfig;
     }
 
-    public record Registration(String name, Role role, FarmerProfileInput farmerProfile) {}
+    public record Registration(String name, Role role, FarmerProfileInput farmerProfile,
+                               SarpanchProfileInput sarpanchProfile, OperatorProfileInput operatorProfile) {}
 
     @GetMapping("/csrf")
     public Map<String, String> csrf(CsrfToken token) {
@@ -67,7 +70,8 @@ public class LoginController {
         if (profile == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Google session expired.");
         }
-        var account = login.register(registration.name(), registration.role(), profile, registration.farmerProfile());
+        var account = login.register(registration.name(), registration.role(), profile, registration.farmerProfile(),
+                registration.sarpanchProfile(), registration.operatorProfile());
         sessions.signIn(account, request, response);
         return account;
     }
