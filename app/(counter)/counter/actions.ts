@@ -5,6 +5,7 @@ import path from "node:path";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireRole } from "@/lib/auth/session";
+import { now as seasonNow } from "@/lib/clock";
 import { db } from "@/lib/db";
 import { handover, receive, resolveOffer } from "@/lib/domain/rental";
 import { t } from "@/lib/i18n";
@@ -298,7 +299,7 @@ export async function completeHandoverAction(input: {
     );
     revalidatePath("/counter");
     revalidatePath(`/counter/checkout/${parsed.data.bookingId}`);
-    return { ok: true, data: { rentalId: rental.id } };
+    return { ok: true, data: { bookingId: rental.booking_id } };
   } catch (err) {
     return { ok: false, error: mapDomainError(err, locale) };
   }
@@ -327,7 +328,7 @@ export async function receiveToolNowAction(input: {
     return {
       ok: true,
       data: {
-        returnedAt: rental.returned_at?.toISOString() ?? new Date().toISOString(),
+        receivedAt: rental.received_at?.toISOString() ?? new Date().toISOString(),
       },
     };
   } catch (err) {
@@ -359,8 +360,7 @@ export async function resolveWaitlistOfferAction(input: {
     if (parsed.data.decision === "SKIP") {
       await resolveOffer(parsed.data.bookingId, "SKIP", parsed.data.offerId);
     } else {
-      const clock = await db.season_clock.findUnique({ where: { id: 1 } });
-      const base = clock?.now ?? new Date();
+      const base = await seasonNow();
       const due = new Date(base.getTime() + (parsed.data.days ?? 1) * 24 * 60 * 60 * 1000);
       await resolveOffer(parsed.data.bookingId, due, parsed.data.offerId);
     }
