@@ -1,0 +1,86 @@
+package com.dharti360.api.login.controller;
+
+import com.dharti360.api.login.model.*;
+import com.dharti360.api.login.view.AccountView;
+import com.dharti360.api.login.service.*;
+import jakarta.servlet.http.*;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/login")
+public class LoginController {
+    private final LoginService login;
+    private final SessionService sessions;
+    private final ObjectProvider<ClientRegistrationRepository> googleConfig;
+
+    public LoginController(LoginService login, SessionService sessions,
+                           ObjectProvider<ClientRegistrationRepository> googleConfig) {
+        this.login = login;
+        this.sessions = sessions;
+        this.googleConfig = googleConfig;
+    }
+
+    public record Credentials(String email, String password, Boolean adminPortal) {}
+    public record Registration(String name, String email, String password, Role role, Boolean google) {}
+
+    @GetMapping("/csrf")
+    public Map<String, String> csrf(CsrfToken token) {
+        return Map.of("token", token.getToken(), "header", token.getHeaderName());
+    }
+
+    @GetMapping("/options")
+    public Map<String, Boolean> options() {
+        return Map.of("googleEnabled", googleConfig.getIfAvailable() != null);
+    }
+
+    @PostMapping("/password")
+    public AccountView password(@RequestBody Credentials credentials, HttpServletRequest request, HttpServletResponse response) {
+        var account = login.authenticate(credentials.email(), credentials.password(), Boolean.TRUE.equals(credentials.adminPortal()));
+        sessions.signIn(account, request, response);
+        return account;
+    }
+
+    @GetMapping("/google-profile")
+    public GoogleProfile googleProfile(HttpServletRequest request) {
+        var session = request.getSession(false);
+        var profile = session == null ? null : (GoogleProfile) session.getAttribute(SessionService.GOOGLE_PROFILE);
+        if (profile == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Google session expired.");
+        // The provider's stable subject stays on the server.
+        return new GoogleProfile(null, profile.email(), profile.name());
+    }
+
+    @PostMapping("/register")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AccountView register(@RequestBody Registration registration, HttpServletRequest request, HttpServletResponse response) {
+        var session = request.getSession(false);
+        var profile = session == null ? null : (GoogleProfile) session.getAttribute(SessionService.GOOGLE_PROFILE);
+        if (Boolean.TRUE.equals(registration.google()) && profile == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Google session expired.");
+        }
+        var account = login.register(registration.name(), registration.email(), registration.password(),
+                registration.role(), Boolean.TRUE.equals(registration.google()) ? profile : null);
+        sessions.signIn(account, request, response);
+        return account;
+    }
+
+    @GetMapping("/me")
+    public AccountView me(Authentication authentication) {
+        if (authentication == null || !(authentication.getPrincipal() instanceof AccountView account)) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        }
+        return account;
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public org.springframework.http.ResponseEntity<Map<String, String>> error(ResponseStatusException exception) {
+        return org.springframework.http.ResponseEntity.status(exception.getStatusCode())
+                .body(Map.of("message", exception.getReason() == null ? "Request failed." : exception.getReason()));
+    }
+}
