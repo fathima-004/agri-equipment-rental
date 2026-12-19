@@ -26,7 +26,18 @@ public class UserAccount {
     @Column(nullable = false)
     private Role role;
 
+    /** Set when an admin suspends the account. */
+    private java.time.Instant bannedAt;
+    @Column(length = 200)
+    private String banReason;
+
     protected UserAccount() {}
+
+    public void ban(String reason) { bannedAt = java.time.Instant.now(); banReason = reason; }
+    public void unban() { bannedAt = null; banReason = null; }
+    public boolean isBanned() { return bannedAt != null; }
+    public java.time.Instant getBannedAt() { return bannedAt; }
+    public String getBanReason() { return banReason; }
 
     public UserAccount(UUID id, String name, String email, String googleSubject, Role role) {
         this.id = id;

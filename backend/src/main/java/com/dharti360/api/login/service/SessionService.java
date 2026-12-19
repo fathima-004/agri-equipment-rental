@@ -13,6 +13,8 @@ import java.util.List;
 public class SessionService {
     public static final String GOOGLE_PROFILE = "pendingGoogleProfile";
     public static final String ADMIN_PORTAL = "googleAdminPortal";
+    /** "login" or "signup": a brand-new Google account may only continue from the sign-up buttons. */
+    public static final String GOOGLE_INTENT = "googleIntent";
     private final SecurityContextRepository contexts;
 
     public SessionService(SecurityContextRepository contexts) { this.contexts = contexts; }

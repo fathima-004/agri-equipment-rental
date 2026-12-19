@@ -29,6 +29,18 @@ public class EquipmentType {
 
     protected EquipmentType() {}
 
+    public EquipmentType(String type, String nameHi, String photoUrl, String description, String specs,
+                         long ratePaisePerHour, long depositPaise, int sortOrder, boolean requiresOperator) {
+        this.type = type; this.nameHi = nameHi; this.photoUrl = photoUrl; this.description = description; this.specs = specs;
+        this.ratePaisePerHour = ratePaisePerHour; this.depositPaise = depositPaise; this.sortOrder = sortOrder;
+        this.requiresOperator = requiresOperator;
+    }
+
+    /** New orders use the new price; existing orders keep the total they were created with. */
+    public void reprice(long ratePaisePerHour, long depositPaise) {
+        this.ratePaisePerHour = ratePaisePerHour; this.depositPaise = depositPaise;
+    }
+
     public String getType() { return type; }
     public String getNameHi() { return nameHi; }
     public String getPhotoUrl() { return photoUrl; }

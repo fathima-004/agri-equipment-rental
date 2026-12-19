@@ -44,13 +44,15 @@ public class LoginController {
     }
 
     @GetMapping("/google")
-    public void google(@RequestParam(defaultValue = "false") boolean admin, HttpServletRequest request,
+    public void google(@RequestParam(defaultValue = "false") boolean admin,
+                       @RequestParam(defaultValue = "login") String intent, HttpServletRequest request,
                        HttpServletResponse response) throws java.io.IOException {
         if (googleConfig.getIfAvailable() == null) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Google sign-in is not configured.");
         }
         request.getSession().removeAttribute(SessionService.GOOGLE_PROFILE);
         request.getSession().setAttribute(SessionService.ADMIN_PORTAL, admin);
+        request.getSession().setAttribute(SessionService.GOOGLE_INTENT, "signup".equals(intent) ? "signup" : "login");
         response.sendRedirect("/oauth2/authorization/google");
     }
     @GetMapping("/google-profile")

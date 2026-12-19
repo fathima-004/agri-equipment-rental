@@ -1,6 +1,7 @@
 package com.dharti360.api.operatorportal.model;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.Formula;
 import java.time.*;
 
 /** One operator driving one booked machine for a farmer, in a time window on one day. */
@@ -17,6 +18,8 @@ public class OperatorJob {
     @Column(nullable = false) private LocalDate workDay;
     @Column(nullable = false) private LocalTime startsAt;
     @Column(nullable = false) private LocalTime endsAt;
+    /** The farmer's village, read from temp_farmers. */
+    @Formula("(SELECT f.village FROM temp_farmers f WHERE f.id = farmer_id)")
     private String village;
     private String fieldNote;
     @Column(nullable = false) private String task;

@@ -60,13 +60,18 @@ public class LoginSecurity {
                             return;
                         }
                     } catch (ResponseStatusException conflict) {
-                        reject(request, response, portal + "?google=denied");
+                        reject(request, response, portal + (conflict.getStatusCode().value() == 423 ? "?google=suspended" : "?google=denied"));
                         return;
                     }
                     SecurityContextHolder.clearContext();
                     contexts.saveContext(SecurityContextHolder.createEmptyContext(), request, response);
                     if (admin) {
                         reject(request, response, portal + "?google=denied");
+                        return;
+                    }
+                    // "Sign in" with a Google account that never registered: stop and say so, do not start a sign-up.
+                    if (!"signup".equals(request.getSession().getAttribute(SessionService.GOOGLE_INTENT))) {
+                        reject(request, response, portal + "?google=unregistered");
                         return;
                     }
                     request.getSession().setAttribute(SessionService.GOOGLE_PROFILE, profile);

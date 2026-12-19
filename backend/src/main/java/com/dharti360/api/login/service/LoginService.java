@@ -92,7 +92,10 @@ public class LoginService {
     @Transactional
     public Optional<AccountView> resolveGoogle(GoogleProfile profile, boolean authoritativeEmail, boolean adminPortal) {
         var linked = users.findById(profile.subject());
-        if (linked.isPresent()) return Optional.of(requirePortal(linked.get(), adminPortal));
+        if (linked.isPresent()) {
+            if (linked.get().isBanned()) throw new ResponseStatusException(HttpStatus.LOCKED, "This account has been suspended.");
+            return Optional.of(requirePortal(linked.get(), adminPortal));
+        }
 
         String email = normalize(profile.email());
         if (users.findByEmail(email).isPresent()) {

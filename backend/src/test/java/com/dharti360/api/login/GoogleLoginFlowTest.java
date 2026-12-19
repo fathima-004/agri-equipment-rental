@@ -58,6 +58,7 @@ class GoogleLoginFlowTest {
     static void stop() { google.server.stop(0); }
 
     @LocalServerPort int port;
+    @org.springframework.beans.factory.annotation.Autowired com.dharti360.api.login.repository.UserRepository accounts;
 
     /** A browser: keeps cookies, does not follow redirects, and goes through the Vite proxy (forwarded headers). */
     private final class Browser {
@@ -79,8 +80,11 @@ class GoogleLoginFlowTest {
         }
 
         /** Click "Sign in with Google", let Google answer for `user`, return where our app finally sends the browser. */
-        String signIn(Map<String, Object> user) throws Exception {
-            var start = get("/api/login/google");
+        String signIn(Map<String, Object> user) throws Exception { return signIn(user, "login"); }
+
+        /** intent: "login" (the Sign in button) or "signup" (a role's sign-up button). */
+        String signIn(Map<String, Object> user, String intent) throws Exception {
+            var start = get("/api/login/google?intent=" + intent);
             assertEquals(302, start.statusCode());
             String toSpring = path(start);
             assertEquals("/oauth2/authorization/google", toSpring);
@@ -120,7 +124,9 @@ class GoogleLoginFlowTest {
 
         Browser browser = new Browser();
         Map<String, Object> kamla = user("google-sub-kamla", "kamla.devi@gmail.com", true);
-        assertEquals("/?google=choose-role", browser.signIn(kamla));
+        assertEquals("/?google=unregistered", browser.signIn(kamla), "Sign in with an unregistered Gmail stops");
+        assertEquals(401, browser.get("/api/login/google-profile").statusCode(), "and nothing is kept for a sign-up");
+        assertEquals("/?google=choose-role", browser.signIn(kamla, "signup"));
         assertEquals(401, browser.get("/api/login/me").statusCode(), "not signed in until a role is chosen");
         var profile = browser.get("/api/login/google-profile");
         assertEquals(200, profile.statusCode());
@@ -146,6 +152,15 @@ class GoogleLoginFlowTest {
         assertTrue(me.body().contains("Kamla Devi"));
         assertEquals(200, later.get("/api/farmer/portal/home").statusCode());
 
+        // Suspended by an admin: the open session ends on its next request, and Google sign-in is refused.
+        accounts.findAll().stream().filter(u -> u.getEmail().equals("kamla.devi@gmail.com")).forEach(u -> { u.ban("Test"); accounts.save(u); });
+        assertEquals(403, later.get("/api/farmer/portal/home").statusCode());
+        assertEquals(401, later.get("/api/login/me").statusCode(), "session was ended");
+        assertEquals("/?google=suspended", new Browser().signIn(kamla));
+        accounts.findAll().stream().filter(u -> u.getEmail().equals("kamla.devi@gmail.com")).forEach(u -> { u.unban(); accounts.save(u); });
+        later = new Browser();
+        later.signIn(kamla);
+
         var logoutCsrf = later.csrf();
         assertEquals(204, later.post("/api/login/logout", "{}", logoutCsrf.get("header"), logoutCsrf.get("token")).statusCode());
         assertEquals(401, later.get("/api/login/me").statusCode());
@@ -154,7 +169,7 @@ class GoogleLoginFlowTest {
     @Test
     void unverifiedGoogleEmailIsRefused() throws Exception {
         Browser browser = new Browser();
-        assertEquals("/?google=failed", browser.signIn(user("google-sub-unverified", "someone@example.com", false)));
+        assertEquals("/?google=failed", browser.signIn(user("google-sub-unverified", "someone@example.com", false), "signup"));
         assertEquals(401, browser.get("/api/login/me").statusCode());
         assertEquals(401, browser.get("/api/login/google-profile").statusCode());
     }
@@ -162,20 +177,20 @@ class GoogleLoginFlowTest {
     @Test
     void forgedStateOrTamperedTokenNeverSignsIn() throws Exception {
         Browser browser = new Browser();
-        browser.get("/api/login/google");
+        browser.get("/api/login/google?intent=signup");
         URI atGoogle = URI.create(location(browser.get("/oauth2/authorization/google")));
         Map<String, String> q = query(atGoogle);
         String code = google.approve(user("google-sub-attacker", "attacker@gmail.com", true), q.get("nonce"));
         var forged = browser.get("/login/oauth2/code/google?code=" + enc(code) + "&state=forged-state");
         assertTrue(path(forged).contains("google=failed"), "state mismatch is rejected (CSRF on login)");
 
-        browser.get("/api/login/google");
+        browser.get("/api/login/google?intent=signup");
         q = query(URI.create(location(browser.get("/oauth2/authorization/google"))));
         String replayed = google.approve(user("google-sub-attacker", "attacker@gmail.com", true), "some-other-nonce");
         var badNonce = browser.get("/login/oauth2/code/google?code=" + enc(replayed) + "&state=" + enc(q.get("state")));
         assertTrue(path(badNonce).contains("google=failed"), "ID token with the wrong nonce is rejected");
 
-        browser.get("/api/login/google");
+        browser.get("/api/login/google?intent=signup");
         q = query(URI.create(location(browser.get("/oauth2/authorization/google"))));
         String unsigned = google.approveSignedByStranger(user("google-sub-attacker", "attacker@gmail.com", true), q.get("nonce"));
         var badSignature = browser.get("/login/oauth2/code/google?code=" + enc(unsigned) + "&state=" + enc(q.get("state")));

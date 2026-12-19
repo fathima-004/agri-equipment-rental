@@ -1,6 +1,7 @@
 package com.dharti360.api.payment.model;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.Formula;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -21,11 +22,12 @@ public class ActiveEquipment {
     private String machineId;
     @Column(length = 10)
     private String farmerId;
-    @Column(nullable = false, length = 100)
+    // Farmer details are read from temp_farmers, not copied into this table.
+    @Formula("(SELECT f.name FROM temp_farmers f WHERE f.id = farmer_id)")
     private String farmerName;
-    @Column(nullable = false, length = 10)
+    @Formula("(SELECT f.phone FROM temp_farmers f WHERE f.id = farmer_id)")
     private String farmerPhone;
-    @Column(length = 60)
+    @Formula("(SELECT f.village FROM temp_farmers f WHERE f.id = farmer_id)")
     private String village;
     @Column(nullable = false)
     private LocalDate rentalDay;

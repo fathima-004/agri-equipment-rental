@@ -1,6 +1,7 @@
 package com.dharti360.api.payment.model;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.Formula;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -18,7 +19,7 @@ public class EquipmentHistory {
     private String machineId;
     @Column(length = 10)
     private String farmerId;
-    @Column(nullable = false, length = 100)
+    @Formula("(SELECT f.name FROM temp_farmers f WHERE f.id = farmer_id)")
     private String farmerName;
     @Column(nullable = false)
     private LocalDate rentalDay;

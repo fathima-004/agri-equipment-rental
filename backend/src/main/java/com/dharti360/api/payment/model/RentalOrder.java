@@ -1,6 +1,7 @@
 package com.dharti360.api.payment.model;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.Formula;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Map;
@@ -23,27 +24,31 @@ public class RentalOrder {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    // What was ordered and its price never change after the order is created (updatable = false):
+    // a price change on the catalogue only affects new orders.
+    @Column(updatable = false)
     private Long bookingId;
-    @Column(nullable = false, length = 10)
+    @Column(nullable = false, length = 10, updatable = false)
     private String farmerId;
-    @Column(nullable = false, length = 10)
+    @Column(nullable = false, length = 10, updatable = false)
     private String machineId;
-    @Column(nullable = false, length = 40)
+    /** Read from temp_machines, never stored twice. */
+    @Formula("(SELECT m.type FROM temp_machines m WHERE m.id = machine_id)")
     private String machineType;
-    @Column(nullable = false)
+    @Column(nullable = false, updatable = false)
     private LocalDate rentalDay;
     /** FULL or EMI */
-    @Column(nullable = false, length = 4)
+    @Column(nullable = false, length = 4, updatable = false)
     private String plan;
     /** APP or COUNTER */
-    @Column(nullable = false, length = 10)
+    @Column(nullable = false, length = 10, updatable = false)
     private String channel;
-    @Column(nullable = false)
+    @Column(nullable = false, updatable = false)
     private long totalPaise;
     @Column(nullable = false, length = 20)
     private String status = AWAITING_PAYMENT;
     private Instant holdExpiresAt;
-    @Column(nullable = false)
+    @Column(nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
     @Column(nullable = false)
     private Instant updatedAt = createdAt;

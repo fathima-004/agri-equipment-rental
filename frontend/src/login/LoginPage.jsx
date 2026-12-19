@@ -9,16 +9,23 @@ import { RoleHome } from '../views/RoleHome';
 import { StaffApp } from '../staff/StaffApp';
 import { FarmerApp } from '../farmer-portal/FarmerApp';
 import { OperatorApp } from '../operator-portal/OperatorApp';
+import { AdminApp } from '../admin-workspace/AdminApp';
 import { readFarmerFields } from '../farmer/components/FarmerFields';
 import { readSarpanchFields } from '../sarpanch/SarpanchFields';
 import { readOperatorFields } from '../operator/OperatorFields';
 
 const protectedHomes = new Set(['/farmer', '/sarpanch', '/operator', '/staff', '/admin']);
 
-// Role workspaces have sub-pages (e.g. /staff/bookings). /admin keeps an exact match: /admin/login is the sign-in page.
+// Role workspaces have sub-pages (e.g. /staff/bookings, /admin/orders). /admin/login stays the admin sign-in page.
 function underHome(home) {
-  return location.pathname === home || (home !== '/admin' && location.pathname.startsWith(home + '/'));
+  return location.pathname === home || (location.pathname.startsWith(home + '/') && location.pathname !== '/admin/login');
 }
+
+const GOOGLE_ERRORS = {
+  unregistered: 'This Google account is not registered with Dharti360. To create an account, choose Farmer, Sarpanch or Operator under "New to Dharti360?".',
+  suspended: 'This account has been suspended. Contact the Dharti office.',
+  denied: 'This account cannot sign in through this portal. Contact your administrator if you need access.',
+};
 
 function roleFromPath() {
   const slug = location.pathname.match(/^\/signup\/([^/]+)\/?$/)?.[1];
@@ -81,7 +88,7 @@ export default function LoginPage() {
           }
           sessionStorage.removeItem('signupRole');
         } else if (result) {
-          setError(result === 'denied' ? 'This account cannot sign in through this portal. Contact your administrator if you need access.' : 'Google sign-in could not complete. Please try again.');
+          setError(GOOGLE_ERRORS[result] || 'Google sign-in could not complete. Please try again.');
         }
       } catch { if (active) setError('Could not connect to the authentication server.'); }
       finally {
@@ -103,7 +110,8 @@ export default function LoginPage() {
     }
     if (selectedRole) sessionStorage.setItem('signupRole', selectedRole);
     else sessionStorage.removeItem('signupRole');
-    location.assign('/api/login/google?admin=' + admin);
+    // A brand-new Google account may only continue from a sign-up button, never from "Sign in".
+    location.assign('/api/login/google?admin=' + admin + '&intent=' + (selectedRole ? 'signup' : 'login'));
   }
 
   function chooseRole(value) {
@@ -140,6 +148,10 @@ export default function LoginPage() {
 
   if (account && account.role === 'FARMER') {
     return <FarmerApp account={account} onSignOut={signOut} busy={busy}/>;
+  }
+
+  if (account && account.role === 'ADMIN') {
+    return <AdminApp account={account} onSignOut={signOut} busy={busy}/>;
   }
 
   if (account && account.role === 'OPERATOR') {

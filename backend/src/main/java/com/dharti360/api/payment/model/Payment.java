@@ -17,16 +17,28 @@ public class Payment {
 
     @Id
     private UUID id = UUID.randomUUID();
-    @Column(nullable = false)
+    // Which order, which part and how much never change once the row exists.
+    @Column(nullable = false, updatable = false)
     private Long orderId;
-    @Column(nullable = false)
+    @Column(nullable = false, updatable = false)
     private int instalmentNo;
-    @Column(nullable = false)
+    @Column(nullable = false, updatable = false)
     private int instalments;
-    @Column(nullable = false)
+    @Column(nullable = false, updatable = false)
     private long amountPaise;
-    @Column(nullable = false, length = 3)
+    @Column(nullable = false, length = 3, updatable = false)
     private String currency = "INR";
+    /** Status as read from the database: a SUCCEEDED payment is final and can never be written again. */
+    @Transient
+    private String loadedStatus;
+
+    @PostLoad
+    void remember() { loadedStatus = status; }
+
+    @PreUpdate
+    void refuseChangesToSettledPayment() {
+        if (SUCCEEDED.equals(loadedStatus)) throw new IllegalStateException("A completed payment cannot be changed.");
+    }
     @Column(nullable = false, length = 10)
     private String status;
     @Column(length = 12)
