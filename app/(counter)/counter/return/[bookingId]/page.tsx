@@ -63,7 +63,7 @@ async function ReturnContent({ params }: { params: Promise<{ bookingId: string }
         dueAtIso={rental.due_at.toISOString()}
         initialReceivedAtIso={rental.received_at?.toISOString() ?? null}
         template={template}
-        initialSteps={manifest?.steps ?? {}}
+        initialSteps={manifest && manifest.assetId === rental.asset_id ? manifest.steps : {}}
       />
     </AppShell>
   );

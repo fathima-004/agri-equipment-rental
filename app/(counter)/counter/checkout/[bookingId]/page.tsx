@@ -83,7 +83,7 @@ async function CheckoutContent({ params }: { params: Promise<{ bookingId: string
         depositPaise={termAmount(booking.terms, "deposit")}
         ratePaise={termAmount(booking.terms, "rate")}
         template={template}
-        initialSteps={manifest?.steps ?? {}}
+        initialSteps={manifest && manifest.assetId === asset.id ? manifest.steps : {}}
       />
     </AppShell>
   );

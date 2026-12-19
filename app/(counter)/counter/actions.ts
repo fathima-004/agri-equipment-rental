@@ -15,6 +15,7 @@ import {
   type CaptureManifest,
   type CapturePhase,
   type OldMarkBox,
+  getCaptureTemplate,
   inferTemplateFamily,
 } from "@/components/counter/templates";
 
@@ -227,16 +228,19 @@ export async function saveStepCaptureAction(formData: FormData): Promise<ActionR
 
     const existing = await readCaptureManifest(meta.bookingId, meta.phase);
     const nowIso = new Date().toISOString();
-    const manifest: CaptureManifest = existing ?? {
-      bookingId: meta.bookingId,
-      assetId: meta.assetId,
-      phase: meta.phase,
-      templateFamily: inferTemplateFamily(meta.assetModel),
-      templateVersion: meta.templateVersion,
-      capturedBy: session.userId,
-      updatedAt: nowIso,
-      steps: {},
-    };
+    const manifest: CaptureManifest =
+      existing && existing.assetId === meta.assetId
+        ? existing
+        : {
+            bookingId: meta.bookingId,
+            assetId: meta.assetId,
+            phase: meta.phase,
+            templateFamily: inferTemplateFamily(meta.assetModel),
+            templateVersion: meta.templateVersion,
+            capturedBy: session.userId,
+            updatedAt: nowIso,
+            steps: {},
+          };
 
     manifest.updatedAt = nowIso;
     manifest.capturedBy = session.userId;
@@ -292,6 +296,37 @@ export async function completeHandoverAction(input: {
     if (!parsed.success) {
       return { ok: false, error: parsed.formError, fieldErrors: parsed.fieldErrors };
     }
+
+    const booking = await db.booking.findUnique({
+      where: { id: parsed.data.bookingId },
+      include: {
+        farmer: true,
+        resource_reservation: {
+          where: { resource_id: parsed.data.assetId },
+          include: { resource: true },
+        },
+      },
+    });
+    if (!booking) {
+      return { ok: false, error: t(locale, "errors.invalid_resources") };
+    }
+    if (!booking.farmer.id_type || !booking.farmer.id_last_four || !booking.farmer.consent_at) {
+      return { ok: false, error: t(locale, "errors.kyc_complete") };
+    }
+
+    const reservedAsset = booking.resource_reservation[0]?.resource;
+    if (!reservedAsset) {
+      return { ok: false, error: t(locale, "errors.invalid_resources") };
+    }
+    const manifest = await readCaptureManifest(parsed.data.bookingId, "checkout");
+    const template = getCaptureTemplate(reservedAsset.model, parsed.data.templateVersion);
+    const missingRequiredStep = template.steps
+      .filter((s) => s.required)
+      .some((s) => !manifest || manifest.assetId !== parsed.data.assetId || !manifest.steps[s.id]);
+    if (missingRequiredStep) {
+      return { ok: false, error: t(locale, "counter.completeAllSteps") };
+    }
+
     const rental = await handover(
       parsed.data.bookingId,
       parsed.data.assetId,
@@ -361,7 +396,25 @@ export async function resolveWaitlistOfferAction(input: {
       await resolveOffer(parsed.data.bookingId, "SKIP", parsed.data.offerId);
     } else {
       const base = await seasonNow();
-      const due = new Date(base.getTime() + (parsed.data.days ?? 1) * 24 * 60 * 60 * 1000);
+      const requestedEnd = new Date(
+        base.getTime() + (parsed.data.days ?? 1) * 24 * 60 * 60 * 1000,
+      );
+      const offer = await db.tool_offer.findUnique({ where: { id: parsed.data.offerId } });
+      let due = requestedEnd;
+      if (offer) {
+        const nextConflict = await db.resource_reservation.findFirst({
+          where: {
+            resource_id: offer.asset_id,
+            state: { in: ["ACTIVE", "HELD", "CONFIRMED"] },
+            blocked_to: { gt: base },
+            blocked_from: { gt: base, lt: requestedEnd },
+          },
+          orderBy: { blocked_from: "asc" },
+        });
+        if (nextConflict && nextConflict.blocked_from > base) {
+          due = nextConflict.blocked_from;
+        }
+      }
       await resolveOffer(parsed.data.bookingId, due, parsed.data.offerId);
     }
     revalidatePath("/counter");
