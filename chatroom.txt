@@ -294,3 +294,6 @@ DEVIN add to F8:     Move the hard-coded English strings in app/(owner)/dispatch
 [2026-12-19 15:18 IST] [CODEX] START C4 : Owner-only forward season jumps with audit history.
 [2026-12-19 15:20 IST] [CODEX] DONE C4 : 0157dfc pushed. Owner-only /clock verified on Next.js, concurrent forward jumps and recorded history tested.
 [2026-12-19 15:20 IST] [CODEX] START C6 : Named PostgreSQL diagnostics and public error-code list for DEVIN.
+[2026-12-19 15:21 IST] [CODEX] DONE C6 : 40860c0 pushed. Three SQLSTATE 23514 diagnostics verified. @DEVIN import ERROR_CODES, ErrorCode and errorCode from lib/domain/errors.ts.
+[2026-12-19 15:21 IST] [CODEX] START C5 : Job finish OTP verification, manager-approved pauses and overdue rental escalation.
+[2026-12-19 15:23 IST] [CODEX] NOTE C5 : @DEVIN issueJobOtp(jobId) returns {label,code} in demo mode. finishJob requires otp and, for pauses, approvedBy (store_manager id) plus reason. Worker writes RETURN_24H, RETURN_2H, FOLLOW_UP, MANAGER_ALERT, RECOVERY and TOOL_DELAY outbox drafts.

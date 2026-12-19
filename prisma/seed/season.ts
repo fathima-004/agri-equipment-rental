@@ -2,7 +2,7 @@
 import { db } from "../../lib/db";
 import { day } from "../../lib/domain/billing";
 import { requestBooking, confirmBooking } from "../../lib/domain/booking";
-import { startJob, finishJob } from "../../lib/domain/job";
+import { startJob, finishJob, issueJobOtp } from "../../lib/domain/job";
 import { handover, receive, settle } from "../../lib/domain/rental";
 import { recordFuel, recordPayment } from "../../lib/domain/activity";
 
@@ -48,7 +48,8 @@ async function seedDay(index: number) {
       await recordFuel({ id, job_id: id, litres: hours * (machine === "tractor-2" ? 9 : 5),
         price: 9300, meter: opening, receipt: "demo/fuel/" + id });
       await clock(end);
-      await finishJob(id, { end: opening + hours, acres: 5, confirmed: true, photo: "demo/close/" + id });
+      const { code } = await issueJobOtp(id);
+      await finishJob(id, { end: opening + hours, acres: 5, otp: code, photo: "demo/close/" + id });
     }
   }
   if (index % 5 !== 0) {
@@ -62,6 +63,7 @@ async function seedDay(index: number) {
 }
 
 async function seed() {
+  process.env.DEMO_MODE = "true";
   await db.$transaction(async lock => {
     await lock.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(21004)`;
     if (await db.booking.count({ where: { NOT: { id: { startsWith: "season-" } } } })) {

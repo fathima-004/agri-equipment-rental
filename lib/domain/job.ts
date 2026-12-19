@@ -1,4 +1,6 @@
 import { Prisma } from "@prisma/client";
+import { randomInt } from "node:crypto";
+import { compare, hash } from "bcryptjs";
 import { z } from "zod";
 import { db } from "../db";
 import { now } from "../clock";
@@ -9,9 +11,24 @@ export const meter = z.number().nonnegative().multipleOf(0.01);
 export const finishInput = z.object({
   end: meter, acres: z.number().positive().max(200).multipleOf(0.01),
   pauseMinutes: z.int().nonnegative().default(0), reason: z.string().trim().min(1).optional(),
-  photo: z.string().min(1), confirmed: z.literal(true), partial: z.boolean().default(false),
+  photo: z.string().min(1), otp: z.string().regex(/^\d{6}$/), partial: z.boolean().default(false),
+  approvedBy: z.string().trim().min(1).optional(),
   location: z.string().trim().min(1).optional(),
-}).refine(data => (!data.pauseMinutes || data.reason) && (!data.partial || data.location));
+}).refine(data => (!data.pauseMinutes || (data.reason && data.approvedBy)) && (!data.partial || data.location));
+
+export async function issueJobOtp(jobId: string) {
+  if (process.env.DEMO_MODE !== "true") throw new Error("demo_disabled");
+  const code = String(randomInt(100000, 1000000));
+  const otp_hash = await hash(code, 10);
+  return db.$transaction(async tx => {
+    const job = await tx.job.findUniqueOrThrow({ where: { id: jobId } });
+    await lockBooking(tx, job.booking_id);
+    await tx.job.findUniqueOrThrow({ where: { id: jobId, finished_at: null } });
+    const data = { otp_hash, expires_at: new Date(Date.now() + 300000), attempts: 0 };
+    await tx.job_challenge.upsert({ where: { job_id: jobId }, create: { ...data, job_id: jobId }, update: data });
+    return { label: "demo OTP", code };
+  });
+}
 
 export async function startJob(booking_id: string, machine_id: string, operator_id: string,
   opening: number, photo: string, key: string) {
@@ -39,7 +56,7 @@ export async function startJob(booking_id: string, machine_id: string, operator_
 
 export async function finishJob(jobId: string, input: z.input<typeof finishInput>) {
   const data = finishInput.parse(input);
-  return db.$transaction(async tx => {
+  const result = await db.$transaction(async tx => {
     const { booking_id } = await tx.job.findUniqueOrThrow({ where: { id: jobId } });
     const booking = await lockBooking(tx, booking_id);
     const job = await tx.job.findUniqueOrThrow({ where: { id: jobId } });
@@ -53,11 +70,24 @@ export async function finishJob(jobId: string, input: z.input<typeof finishInput
     if (done.gt(field.acres) || elapsed.lt(0) || elapsed.gt(24) || elapsed.mul(60).lt(data.pauseMinutes)) {
       throw new Error("invalid_job_readings");
     }
+    if (data.pauseMinutes && !await tx.staff_user.findFirst({
+      where: { id: data.approvedBy, role: "store_manager" }, select: { id: true },
+    })) throw new Error("pause_approval_required");
+    const challenge = await tx.job_challenge.findUnique({ where: { job_id: jobId } });
+    if (!challenge || challenge.attempts >= 3 || +challenge.expires_at <= Date.now()) throw new Error("job_otp_required");
+    if (!await compare(data.otp, challenge.otp_hash)) {
+      await tx.job_challenge.update({ where: { job_id: jobId }, data: { attempts: { increment: 1 } } });
+      // Commit the failed attempt before reporting the error to the caller.
+      return false as const;
+    }
+    await tx.job_challenge.delete({ where: { job_id: jobId } });
     const finished_at = await now(tx);
     await tx.job.update({ where: { id: jobId }, data: {
       finished_at, meter_end: data.end, acres_done: data.acres,
       pause_minutes: data.pauseMinutes, pause_reason: data.reason,
-      evidence: { ...job.evidence as Prisma.JsonObject, closing: data.photo, confirmedAt: finished_at.toISOString() },
+      pause_approved_by: data.pauseMinutes ? data.approvedBy : null,
+      verified_at: finished_at,
+      evidence: { ...job.evidence as Prisma.JsonObject, closing: data.photo },
     } });
     await tx.resource.update({ where: { id: job.machine_id }, data: { engine_hours: { increment: elapsed } } });
     await tx.resource_reservation.updateMany({ where: { booking_id, state: "ACTIVE" }, data: { state: "RELEASED" } });
@@ -82,4 +112,6 @@ export async function finishJob(jobId: string, input: z.input<typeof finishInput
         amount: jobCharge(price.mode, price.rate, hours, part.acres_done!) };
     }));
   });
+  if (result === false) throw new Error("invalid_job_otp");
+  return result;
 }

@@ -34,7 +34,9 @@ export async function receive(booking_id: string, asset_id: string) {
     const rental = await tx.rental.findUniqueOrThrow({ where: { booking_id, asset_id } });
     if (rental.received_at) return rental;
     await tx.booking.update({ where: { id: booking_id }, data: { state: "COMPLETED" } });
-    return tx.rental.update({ where: { booking_id }, data: { received_at: await now(tx) } });
+    const received_at = await now(tx);
+    await tx.recovery_case.updateMany({ where: { booking_id, closed_at: null }, data: { closed_at: received_at } });
+    return tx.rental.update({ where: { booking_id }, data: { received_at } });
   });
 }
 

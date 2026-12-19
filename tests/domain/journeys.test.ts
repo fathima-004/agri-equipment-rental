@@ -5,7 +5,9 @@ import { db } from "../../lib/db";
 import { now } from "../../lib/clock";
 import { requestBooking, confirmBooking } from "../../lib/domain/booking";
 import { handover, receive, settle, expireOffers, resolveOffer } from "../../lib/domain/rental";
-import { startJob, finishJob } from "../../lib/domain/job";
+import { startJob, finishJob, issueJobOtp } from "../../lib/domain/job";
+import { createStaff } from "../../lib/domain/users";
+import { randomUUID } from "node:crypto";
 import { day, lastFour, refundAmount, toolDays } from "../../lib/domain/billing";
 import { returnToolToService } from "../../lib/domain/maintenance";
 
@@ -86,13 +88,28 @@ test("one approved hour off a five-hour job bills 4000 rupees once", async () =>
     village_id: "Rampur", equipment: "Tractor", deadline: end, terms: { mode: "HOUR", rate: 100000, deposit: 0 } });
   await confirmBooking(booking.id, { start, end, resources: ["tractor-1", "operator-1"] });
   const job = await startJob(booking.id, "tractor-1", "operator-1", 1240, "open.jpg", booking.id);
-  const input = { end: 1245, acres: 5, pauseMinutes: 60, reason: "Mud", confirmed: true, photo: "end.jpg" } as const;
+  process.env.DEMO_MODE = "true";
+  const manager = await createStaff({ role: "store_manager", email: randomUUID() + "@dharti.test", password: randomUUID() });
+  const mechanic = await createStaff({ role: "mechanic", email: randomUUID() + "@dharti.test", password: randomUUID() });
+  const input = { end: 1245, acres: 5, pauseMinutes: 60, reason: "Mud", approvedBy: manager.id,
+    otp: (await issueJobOtp(job.id)).code, photo: "end.jpg" };
+  await assert.rejects(finishJob(job.id, { ...input, approvedBy: undefined }));
+  await assert.rejects(finishJob(job.id, { ...input, approvedBy: mechanic.id }), /pause_approval_required/);
+  for (let i = 0; i < 3; i++) {
+    await assert.rejects(finishJob(job.id, { ...input, otp: "000000" }), /invalid_job_otp/);
+  }
+  await assert.rejects(finishJob(job.id, input), /job_otp_required/);
+  input.otp = (await issueJobOtp(job.id)).code;
   await assert.rejects(finishJob(job.id, { ...input, end: 1239 }));
   await assert.rejects(finishJob(job.id, { ...input, acres: 6 }));
   await assert.rejects(db.job.update({ where: { id: job.id }, data: { meter_end: 1239 } }));
   await assert.rejects(db.job.update({ where: { id: job.id }, data: { acres_done: 6 } }));
   await setTime(end);
   assert.equal((await finishJob(job.id, input))?.total, 400000n);
+  const saved = await db.job.findUniqueOrThrow({ where: { id: job.id } });
+  assert.deepEqual(saved.verified_at, end);
+  assert.equal(saved.pause_approved_by, manager.id);
+  assert.equal(await db.job_challenge.count({ where: { job_id: job.id } }), 0);
   assert.equal((await finishJob(job.id, input))?.total, 400000n);
   await setTime(start);
 });

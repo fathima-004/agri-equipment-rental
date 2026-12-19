@@ -2,14 +2,16 @@
 import { setTimeout as pause } from "node:timers/promises";
 import { db } from "../db";
 import { expireOffers } from "./rental";
+import { processOverdue } from "./overdue";
 
 async function run() {
   do {
     try {
       await expireOffers();
+      await processOverdue();
     } catch (error) {
       if (process.argv.includes("--once")) throw error;
-      console.error("Offer processing failed", error instanceof Error ? error.name : "unknown");
+      console.error("Rental processing failed", error instanceof Error ? error.name : "unknown");
     }
     if (process.argv.includes("--once")) break;
     await pause(15000);

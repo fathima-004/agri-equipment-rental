@@ -11,6 +11,7 @@ export const ERROR_CODES = [
   "payment_key_reused", "primary_phone", "quarantined_tool_required", "quote_required",
   "repair_pending", "resource_overlap", "resource_type_mismatch", "return_required",
   "select_farmer", "service_due", "unauthorized", "unbalanced_entry", "valid_terms",
+  "invalid_job_otp", "job_otp_required", "pause_approval_required",
 ] as const;
 
 export type ErrorCode = typeof ERROR_CODES[number];
