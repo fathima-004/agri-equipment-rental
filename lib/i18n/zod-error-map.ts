@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import { errorCode } from "../domain/errors";
 import { type Locale, t } from "./index";
 
 type ZodIssueLike = {
@@ -105,28 +106,15 @@ export function parseWithLocale<T extends z.ZodType>(
   };
 }
 
-const KNOWN_DOMAIN_ERRORS = new Set([
-  "unauthorized",
-  "forbidden",
-  "demo_disabled",
-  "select_farmer",
-  "frozen_group",
-  "double_booking",
-  "service_overdue",
-  "invalid_claim_start",
-  "invalid_claim_transition",
-]);
-
 /** Translate known domain or Postgres constraint error codes via messages/*.json. */
 export function mapDomainError(err: unknown, locale: Locale): string {
-  const raw = err instanceof Error ? err.message : String(err ?? "");
-  for (const code of KNOWN_DOMAIN_ERRORS) {
-    if (raw.includes(code)) {
-      return t(locale, `errors.${code}`);
-    }
+  const code = errorCode(err);
+  if (code) {
+    return t(locale, `errors.${code}`);
   }
+  const raw = err instanceof Error ? err.message : String(err ?? "");
   if (raw.includes("resource_reservation") || raw.includes("23P01")) {
-    return t(locale, "errors.double_booking");
+    return t(locale, "errors.resource_overlap");
   }
   return t(locale, "errors.unknown");
 }
