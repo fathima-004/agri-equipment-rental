@@ -6,6 +6,7 @@ import { rupees } from '../../shared/format';
 import { EquipmentModal } from '../components/EquipmentModal';
 import { RentalModal } from '../components/RentalModal';
 import { Empty, ErrorNote, Loading } from '../../shared/Status';
+import { CropMonth, DriversFree, RainGauge } from '../../shared/FieldTools';
 
 export function HomePage({ navigate }) {
   const { data, error, reload } = useLoad(staffApi.home, 60000);
@@ -17,6 +18,8 @@ export function HomePage({ navigate }) {
 
   return <>
     <ErrorNote error={error} onRetry={reload}/>
+    <RainGauge canRecord/>
+    <CropMonth/>
     <section aria-labelledby="out-title">
       <div className="section-title">
         <h1 id="out-title">Out in the field</h1>
@@ -51,6 +54,7 @@ export function HomePage({ navigate }) {
         <span className="count-pill teal">{freeTotal} free</span>
         <p className="app-muted">Tap a machine to see units and take payment.</p>
       </div>
+      <DriversFree/>
       <ul className="inventory-grid">
         {data.inventory.map(i => <li key={i.type}>
           <button type="button" className="inventory-card" onClick={() => setItem(i)}>

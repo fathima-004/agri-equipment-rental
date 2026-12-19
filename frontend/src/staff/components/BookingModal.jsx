@@ -5,6 +5,7 @@ import { InspectionStep } from '../../inspection/InspectionStep';
 import { staffApi } from '../api';
 import { dayLabel, rupees } from '../../shared/format';
 import { CounterPayment } from './CounterPayment';
+import { RainGauge } from '../../shared/FieldTools';
 
 const SOURCE = { CALL: 'Phone call', APP: 'Farmer app', SEED: 'Counter', MISSED_CALL: 'Missed call' };
 
@@ -15,9 +16,11 @@ export function BookingModal({ booking, onClose, onHandedOver, onPaid }) {
   const [hours, setHours] = useState(8);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const seedDrill = booking.type === 'Seed drill';
+  const [sowingChecked, setSowingChecked] = useState(!seedDrill);
 
   const scanned = qr.trim().toUpperCase().replace(/^DHARTI:/, '');
-  const ready = paid && !booking.blockedReason && scanned === booking.machineId.toUpperCase() && videoId;
+  const ready = paid && !booking.blockedReason && scanned === booking.machineId.toUpperCase() && videoId && sowingChecked;
 
   async function confirm() {
     setBusy(true); setError('');
@@ -43,6 +46,11 @@ export function BookingModal({ booking, onClose, onHandedOver, onPaid }) {
           : booking.paymentState === 'AWAITING_ONLINE' ? <span className="tag warn">Farmer is paying in the app</span>
           : <span className="tag bad">Not paid · {rupees(booking.dayPricePaise)}</span>}</dd></div>
       </dl>
+      {seedDrill && <div className="sowing-check">
+        <RainGauge/>
+        <label className="check-row"><input type="checkbox" checked={sowingChecked} onChange={e => setSowingChecked(e.target.checked)}/>
+          Asked the farmer: the field has had enough rain (100 mm for soybean), the soil is moist, and seed and fertiliser are ready.</label>
+      </div>}
     </div>
     {!paid && <CounterPayment bookingId={booking.id} pricePaise={booking.dayPricePaise} onPaid={() => { setPaid(true); onPaid?.(); }}/>}
     {!paid ? null : booking.blockedReason ? <div className="alert info" role="status">{booking.blockedReason}. Handover opens on the day, when the unit is free.</div>

@@ -4,6 +4,7 @@ import { useLoad } from '../../shared/useLoad';
 import { ago } from '../../shared/format';
 import { ErrorNote, Loading } from '../../shared/Status';
 import { CATEGORY } from '../status';
+import { VoiceInput } from '../../shared/FieldTools';
 
 const STATUS = { OPEN: { label: 'We will call you', tone: 'warn' }, CALLED_BACK: { label: 'Called back', tone: 'good' } };
 
@@ -55,6 +56,7 @@ export function HelpPage() {
           <textarea rows={4} maxLength={500} required minLength={5} value={description}
             onChange={event => setDescription(event.target.value)} placeholder="e.g. The tractor stopped after one hour and the operator left."/>
         </label>
+        <VoiceInput onText={text => setDescription(d => (d ? d + ' ' : '') + text)}/>
         <span className="app-muted small">{description.length}/500</span>
         <ErrorNote error={failure}/>
         {sent && <p className="check-ok" role="status">Sent. The office will call you back.</p>}

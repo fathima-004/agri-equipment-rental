@@ -20,9 +20,11 @@ public class TemporaryFarmData implements FarmData {
     private final TempMachineRepository machines;
     private final TempBookingRepository bookings;
     private final TransactionTemplate tx;
+    private final com.dharti360.api.operatorportal.service.DriverCapacity drivers;
 
     public TemporaryFarmData(TempFarmerRepository farmers, TempMachineRepository machines, TempBookingRepository bookings,
-                             PlatformTransactionManager txManager) {
+                             PlatformTransactionManager txManager, com.dharti360.api.operatorportal.service.DriverCapacity drivers) {
+        this.drivers = drivers;
         this.farmers = farmers;
         this.machines = machines;
         this.bookings = bookings;
@@ -62,7 +64,9 @@ public class TemporaryFarmData implements FarmData {
     private List<String> unitsFreeFor(String type, LocalDate from, LocalDate to) {
         Set<String> busy = bookings.findByDayBetweenAndStatusNot(from, to, "CANCELLED").stream()
                 .map(TempBooking::getMachineId).collect(Collectors.toSet());
-        return machines.findByTypeOrderById(type).stream().map(TempMachine::getId).filter(u -> !busy.contains(u)).toList();
+        long driversFree = Long.MAX_VALUE;   // a tractor needs an operator on every one of those days
+        for (LocalDate d = from; !d.isAfter(to); d = d.plusDays(1)) driversFree = Math.min(driversFree, drivers.free(type, d));
+        return machines.findByTypeOrderById(type).stream().map(TempMachine::getId).filter(u -> !busy.contains(u)).limit(driversFree).toList();
     }
 
     @Override

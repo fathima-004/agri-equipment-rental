@@ -170,3 +170,29 @@ button.row-card:hover { border-color:#cfc6d0; box-shadow:0 2px 10px #302a3212; }
 .settlement td { padding:.45rem 0; border-bottom:1px solid var(--line); }
 .settlement td:last-child { text-align:right; }
 .settlement .total td { font-weight:800; }
+
+/* Rain gauge, crop month, voice typing, repair bills, owner insights */
+.rain-gauge { border: 1px solid #e3d9a8; background: #fffbe8; border-radius: 10px; padding: 10px 14px; margin: 0 0 14px; }
+.rain-gauge.ready { border-color: #9fd3b0; background: #eefaf1; }
+.rain-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.rain-head span { color: #5b5b5b; font-size: .9rem; }
+.rain-bar { height: 8px; background: #eee; border-radius: 4px; margin: 8px 0 4px; overflow: hidden; }
+.rain-bar span { display: block; height: 100%; background: #2e86c1; }
+.rain-gauge.ready .rain-bar span { background: #2e9e5b; }
+.rain-form { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; margin-top: 6px; }
+.rain-form input { width: 110px; }
+.crop-month { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin: 0 0 14px; }
+.crop-month > div { display: flex; flex-direction: column; gap: 2px; border: 1px solid #ddd; border-radius: 10px; padding: 10px 14px; background: #fff; }
+.voice-input { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.voice-input select { width: auto; }
+.bill-form { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: 8px; }
+.bill-actions, .bill-buttons { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.sowing-check { margin: 10px 0; }
+.check-row { display: flex; gap: 8px; align-items: flex-start; }
+.check-row input { width: auto; margin-top: 3px; }
+.insights { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 10px 14px 10px 30px; margin: 10px 0; display: flex; flex-direction: column; gap: 4px; }
+.good-text { color: #1e7d45; }
+.row-card:has(.bill-form) { flex-wrap: wrap; }
+.bill-form label { display: flex; flex-direction: column; gap: 4px; }
+.bill-form input[type=number] { max-width: 200px; }
+.drivers-line { display: flex; gap: 6px 14px; flex-wrap: wrap; margin: -4px 0 12px; font-size: .92rem; }

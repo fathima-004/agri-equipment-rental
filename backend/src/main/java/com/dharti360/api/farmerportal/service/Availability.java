@@ -23,10 +23,11 @@ public class Availability {
     private final PortalBookingQueries bookings;
     private final ActiveEquipmentRepository active;
     private final MaintenanceRepository maintenance;
+    private final com.dharti360.api.operatorportal.service.DriverCapacity drivers;
 
     public Availability(TempMachineRepository machines, PortalBookingQueries bookings, ActiveEquipmentRepository active,
-                        MaintenanceRepository maintenance) {
-        this.machines = machines; this.bookings = bookings; this.active = active; this.maintenance = maintenance;
+                        MaintenanceRepository maintenance, com.dharti360.api.operatorportal.service.DriverCapacity drivers) {
+        this.machines = machines; this.bookings = bookings; this.active = active; this.maintenance = maintenance; this.drivers = drivers;
     }
 
     public static LocalDate today() { return LocalDate.now(IST); }
@@ -34,7 +35,8 @@ public class Availability {
     public List<String> freeUnits(String type, LocalDate day) {
         Set<String> taken = bookings.findByDay(day).stream().map(TempBooking::getMachineId).collect(Collectors.toSet());
         if (day.equals(today())) taken.addAll(busyToday());
-        return machines.findByTypeOrderById(type).stream().map(TempMachine::getId).filter(id -> !taken.contains(id)).toList();
+        return machines.findByTypeOrderById(type).stream().map(TempMachine::getId).filter(id -> !taken.contains(id))
+                .limit(drivers.free(type, day)).toList();
     }
 
     /** Free unit count per day for one type, from..to inclusive. */
@@ -46,7 +48,7 @@ public class Availability {
         Map<LocalDate, Integer> counts = new LinkedHashMap<>();
         for (LocalDate d = from; !d.isAfter(to); d = d.plusDays(1)) {
             Set<String> busy = taken.getOrDefault(d, Set.of());
-            counts.put(d, (int) units.stream().filter(u -> !busy.contains(u)).count());
+            counts.put(d, (int) Math.min(units.stream().filter(u -> !busy.contains(u)).count(), drivers.free(type, d)));
         }
         return counts;
     }

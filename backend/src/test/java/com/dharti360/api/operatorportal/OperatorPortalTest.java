@@ -20,7 +20,7 @@ import java.util.concurrent.*;
 import java.util.stream.Collectors;
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest(properties = {"spring.datasource.url=jdbc:h2:mem:operator-portal-test", "dharti.operators.roster-ms=3600000"})
+@SpringBootTest(properties = {"spring.datasource.url=jdbc:h2:mem:operator-portal-test", "dharti.operators.roster-ms=3600000", "dharti.operators.demo-crew=false"})
 class OperatorPortalTest {
     @Autowired LoginService login;
     @Autowired OperatorPortalService portal;

@@ -4,6 +4,7 @@ import { useLoad } from '../../shared/useLoad';
 import { dayLabel, duration, rupees, time } from '../../shared/format';
 import { Empty, ErrorNote, Loading } from '../../shared/Status';
 import { MachineModal } from '../components/MachineModal';
+import { RainGauge } from '../../shared/FieldTools';
 
 export function HomePage({ navigate }) {
   const { data, error, reload } = useLoad(farmerApi.home, 60000);
@@ -13,6 +14,7 @@ export function HomePage({ navigate }) {
 
   return <>
     <ErrorNote error={error} onRetry={reload}/>
+    <RainGauge/>
     {!data.profileComplete && <div className="alert info" role="status">
       Add your phone and village before booking.
       <button type="button" className="text-button" onClick={() => navigate('/farmer/profile')}>Complete profile</button>

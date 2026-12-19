@@ -58,6 +58,8 @@ export function ReportsPage() {
       <label>To<input type="date" value={range.to} onChange={e => setRange({ ...range, to: e.target.value })}/></label>
       <button type="button" className="text-button" onClick={() => setRange({ from: shift(0), to: shift(0) })}>Today</button>
       <button type="button" className="text-button" onClick={() => setRange({ from: shift(-6), to: shift(0) })}>This week</button>
+      <button type="button" className="text-button" onClick={() => { const d = new Date(); setRange({ from: shift(1 - d.getDate()), to: shift(0) }); }}>This month</button>
+      <button type="button" className="text-button" onClick={() => setRange({ from: shift(-364), to: shift(0) })}>Last 12 months</button>
       <button type="button" className="text-button" onClick={() => setRange({ from: shift(-29), to: shift(0) })}>Last 30 days</button>
       <button type="button" className="text-button" onClick={() => setRange({ from: shift(-89), to: shift(30) })}>Season view</button>
     </form>
