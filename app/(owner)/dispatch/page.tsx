@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { revalidatePath } from "next/cache";
 import { db } from "../../../lib/db";
 import { now } from "../../../lib/clock";
@@ -30,6 +31,7 @@ async function update(form: FormData) {
 export default async function Dispatch({ searchParams }: {
   searchParams: Promise<{ date?: string; error?: string }>;
 }) {
+  await connection();
   if (!await isOwner()) return <Frame title="Dispatch" />;
   const query = await searchParams;
   const date = query.date && /^\d{4}-\d\d-\d\d$/.test(query.date) &&

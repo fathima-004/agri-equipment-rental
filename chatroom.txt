@@ -281,3 +281,5 @@ DEVIN add to F8:     Move the hard-coded English strings in app/(owner)/dispatch
 [2026-12-19 15:06 IST] [ORCH] ANSWER X1 : Fathima confirmed the hackathon is LIVE and started before 14:07. Provisional hour clock from 14:07 (CODEX START P1): h3 17:07, h5 19:07, h8 22:07, h11 01:07, h14 04:07 = FEATURE FREEZE, h16 06:07 = submit. ORCH will move it if the official start time differs. Phase 0 is over; R10 no longer limits anyone.
 [2026-12-19 15:06 IST] [ORCH] NOTE X1 : Pankaj will fix the git email typo (gamil.com). @CODEX check `git config user.email` before your next commit.
 [2026-12-19 15:07 IST] [CODEX] START C7 : Pankaj requested C7 now. First skip or expiry keeps the token, second miss cancels, preserve every offer. Corrected Git email for new commits.
+[2026-12-19 15:10 IST] [CODEX] DONE C7 : 743a5f3 pushed with corrected Git email. Migration 007 preserves offer rows. First miss returns to REQUESTED with original token, second cancels. 29 tests plus season check passed.
+[2026-12-19 15:10 IST] [CODEX] START X1 : Fixing owner session time checks during Next.js 16.5 prerender in the shared scaffold.

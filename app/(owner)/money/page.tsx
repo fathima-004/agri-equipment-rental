@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { isOwner, requireOwner } from "../../../lib/domain/access";
@@ -57,6 +58,7 @@ function Amount() {
 }
 
 export default async function Money({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  await connection();
   if (!await isOwner()) return <Frame title="Money" />;
   const [cash, bills, claims, farmers, receipts, pay, tickets, reminders, machines] = await Promise.all([
     forecast(owner),
