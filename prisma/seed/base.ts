@@ -34,6 +34,7 @@ async function seed() {
       data: fleet.flatMap(([kind, model, count]) => Array.from({ length: count }, (_, i) => ({
         id: model.toLowerCase().replace(" ", "-") + "-" + (i + 1),
         model, kind,
+        hourly_pay: kind === "OPERATOR" ? 15000 : 0,
         engine_hours: kind === "MACHINE" ? 1240 : 0,
         next_service_at: kind === "MACHINE" ? 1500 : null,
       }))),

@@ -15,7 +15,7 @@ export async function lockBooking(tx: Tx, id: string) {
   return tx.booking.findUniqueOrThrow({ where: { id } });
 }
 
-export async function post(tx: Tx, booking_id: string, description: string, amount: bigint,
+export async function post(tx: Tx, booking_id: string | null, description: string, amount: bigint,
   debit: string, credit: string, key = description) {
   if (amount === 0n) return;
   await tx.journal_entry.create({ data: {
@@ -25,11 +25,21 @@ export async function post(tx: Tx, booking_id: string, description: string, amou
 }
 
 export type Line = { label: string; amount: bigint; job_id?: string };
+export async function scheduleReminders(tx: Tx, booking_id: string, due: Date) {
+  const time = await now(tx);
+  await tx.outbox.deleteMany({ where: { booking_id, kind: "REMINDER", sent_at: null } });
+  await tx.outbox.createMany({ data: [-3, 0, 1].map(offset => ({
+    id: JSON.stringify(["reminder", booking_id, +due, offset]), booking_id, kind: "REMINDER",
+    scheduled_at: new Date(+due + day * offset), body: { offset, due: due.toISOString() },
+  })).filter(row => row.scheduled_at >= time), skipDuplicates: true });
+}
+
 export async function invoice(tx: Tx, booking_id: string, lines: Line[]) {
   const issued_at = await now(tx);
   const total = lines.reduce((sum, line) => sum + line.amount, 0n);
   const bill = await tx.invoice.create({ data: { booking_id, issued_at, due_at: issued_at, total,
     invoice_line: { create: lines } } });
+  if (total) await scheduleReminders(tx, booking_id, issued_at);
   for (const [index, line] of lines.entries()) {
     await post(tx, booking_id, line.label, line.amount, "receivable",
       line.label === "Damage" ? "damage_recovery" : "hire", "line-" + index);
