@@ -1,4 +1,5 @@
 import './role-home.css';
+import { FarmerProfile } from '../farmer/FarmerProfile';
 
 const copy = {
   FARMER: { title: 'Farmer workspace', description: 'Manage your equipment rental activity here.' },
@@ -24,9 +25,9 @@ export function RoleHome({ account, onSignOut, busy, error }) {
         <dl>
           <div><dt>Google email</dt><dd>{account.email}</dd></div>
           <div><dt>Role</dt><dd>{workspace.title.replace(' workspace', '')}</dd></div>
-          {account.role === 'FARMER' && <div><dt>Identity verification</dt><dd>Pending</dd></div>}
         </dl>
       </article>
+      {account.role === 'FARMER' && <FarmerProfile/>}
       <p className="workspace-note">Your role-specific features will appear here as they are developed.</p>
     </section>
   </main>;

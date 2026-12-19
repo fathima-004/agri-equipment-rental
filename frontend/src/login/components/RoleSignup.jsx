@@ -1,5 +1,7 @@
 import { GoogleButton } from './GoogleButton';
 import { roles, RoleIcon } from './RolePicker';
+import { FarmerFields } from '../../farmer/components/FarmerFields';
+import '../../farmer/farmer-profile.css';
 
 export function RoleSignup({ role, profile, name, onNameChange, onBack, onGoogle, onRegister, onSignOut, busy, googleEnabled }) {
   const selected = roles.find(item => item.value === role);
@@ -15,18 +17,13 @@ export function RoleSignup({ role, profile, name, onNameChange, onBack, onGoogle
       <div className="google-profile">{profile.email}</div>
       <form className="registration-form" onSubmit={onRegister}>
         <label className="field">Full name<input required maxLength={100} autoComplete="name" value={name} onChange={onNameChange}/></label>
-        {role === 'FARMER' && <VerificationNote/>}
+        {role === 'FARMER' && <FarmerFields/>}
         <button className="primary-button" disabled={busy}>{busy ? 'Please wait…' : 'Create account'}<span aria-hidden="true">→</span></button>
       </form>
       <div className="form-footer"><button type="button" className="text-button" onClick={onSignOut}>Use another account</button></div>
     </> : <>
       <GoogleButton onClick={onGoogle}/>
       {!googleEnabled && <p className="config-note" role="status">Google sign-in is awaiting configuration.</p>}
-      {role === 'FARMER' && <VerificationNote/>}
     </>}
   </>;
-}
-
-function VerificationNote() {
-  return <div className="verification-note"><strong>Identity verification</strong><p>Government document verification is pending integration. You can create your profile after Google sign-in.</p></div>;
 }

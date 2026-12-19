@@ -1,6 +1,8 @@
 package com.dharti360.api.login;
 
 import com.dharti360.api.login.model.*;
+import com.dharti360.api.farmer.view.FarmerProfileInput;
+import com.dharti360.api.farmer.service.FarmerService;
 import com.dharti360.api.login.service.LoginService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +25,8 @@ import static org.junit.jupiter.api.Assertions.*;
 class LoginIntegrationTest {
     @LocalServerPort int port;
     @Autowired LoginService login;
+    @Autowired FarmerService farmers;
+    private static final FarmerProfileInput FARMER_DETAILS = new FarmerProfileInput("9876543210", "Rampur", "Indore", "Madhya Pradesh", "453001", "hi");
     @Autowired javax.sql.DataSource dataSource;
     @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
 
@@ -31,17 +35,17 @@ class LoginIntegrationTest {
         for (Role role : new Role[]{Role.FARMER, Role.SARPANCH, Role.OPERATOR}) {
             var profile = new GoogleProfile("sub-" + role, role.name().toLowerCase() + "@gmail.com", "Test User");
             assertTrue(login.resolveGoogle(profile, true, false).isEmpty());
-            var account = login.register("Test User", role, profile);
+            var account = login.register("Test User", role, profile, role == Role.FARMER ? FARMER_DETAILS : null);
             assertEquals(role, account.role());
             assertEquals("/" + role.name().toLowerCase(java.util.Locale.ROOT), account.homePath());
             assertEquals(account.id(), login.resolveGoogle(profile, true, false).orElseThrow().id());
-            assertThrows(ResponseStatusException.class, () -> login.register("Duplicate", role, profile));
+            assertThrows(ResponseStatusException.class, () -> login.register("Duplicate", role, profile, role == Role.FARMER ? FARMER_DETAILS : null));
             assertThrows(ResponseStatusException.class, () -> login.resolveGoogle(profile, true, true));
         }
         var profile = new GoogleProfile("intruder", "intruder@gmail.com", "Intruder");
-        assertThrows(ResponseStatusException.class, () -> login.register("Intruder", Role.ADMIN, profile));
-        assertThrows(ResponseStatusException.class, () -> login.register("Intruder", Role.STAFF, profile));
-        assertThrows(ResponseStatusException.class, () -> login.register("No Google", Role.FARMER, null));
+        assertThrows(ResponseStatusException.class, () -> login.register("Intruder", Role.ADMIN, profile, null));
+        assertThrows(ResponseStatusException.class, () -> login.register("Intruder", Role.STAFF, profile, null));
+        assertThrows(ResponseStatusException.class, () -> login.register("No Google", Role.FARMER, null, FARMER_DETAILS));
     }
 
     @Test
@@ -54,15 +58,36 @@ class LoginIntegrationTest {
         }
 
         var profile = new GoogleProfile("one-person", "person@gmail.com", "One Person");
-        var account = login.register("One Person", Role.FARMER, profile);
-        assertThrows(ResponseStatusException.class, () -> login.register("One Person", Role.SARPANCH, profile));
+        var account = login.register("One Person", Role.FARMER, profile, FARMER_DETAILS);
+        assertThrows(ResponseStatusException.class, () -> login.register("One Person", Role.SARPANCH, profile, null));
         var changedEmail = new GoogleProfile(profile.subject(), "new-email@gmail.com", profile.name());
-        assertThrows(ResponseStatusException.class, () -> login.register("One Person", Role.OPERATOR, changedEmail));
+        assertThrows(ResponseStatusException.class, () -> login.register("One Person", Role.OPERATOR, changedEmail, null));
         assertThrows(org.springframework.dao.DataIntegrityViolationException.class, () ->
                 jdbc.update("INSERT INTO user_accounts (google_subject,id,name,email,role) VALUES (?,?,?,?,?)",
                         profile.subject(), java.util.UUID.randomUUID(), "Duplicate", "different@gmail.com", "OPERATOR"));
         assertEquals(account.id(), login.resolveGoogle(changedEmail, true, false).orElseThrow().id());
         assertEquals(Role.FARMER, login.resolveGoogle(profile, true, false).orElseThrow().role());
+    }
+    @Test
+    void farmerRegistrationSavesContactProfileAndInvalidInputRollsBack() {
+        var details = new FarmerProfileInput("+91 9876543210", "Rampur", "Indore", "Madhya Pradesh", "453001", "hi");
+        var google = new GoogleProfile("farmer-profile", "profile@gmail.com", "Profile User");
+        var account = login.register("Profile User", Role.FARMER, google, details);
+        var farmer = farmers.get(account.id());
+        assertNotNull(farmer.farmerId());
+        assertEquals("9876543210", farmer.phone());
+        assertEquals("Rampur", farmer.village());
+        assertTrue(farmer.complete());
+
+        var edited = farmers.update(account.id(), new FarmerProfileInput("9876543211", "Rampur", "Indore", "Madhya Pradesh", null, "en"));
+        assertEquals(farmer.farmerId(), edited.farmerId());
+        assertEquals("en", edited.preferredLanguage());
+        assertEquals("9876543211", farmers.get(account.id()).phone());
+
+        var invalid = new GoogleProfile("invalid-farmer", "invalid-farmer@gmail.com", "Invalid Farmer");
+        assertThrows(ResponseStatusException.class, () -> login.register("Invalid Farmer", Role.FARMER, invalid,
+                new FarmerProfileInput("123", "Rampur", "Indore", "Madhya Pradesh", null, "hi")));
+        assertTrue(login.resolveGoogle(invalid, true, false).isEmpty());
     }
     @Test
     void invitedAccountsOnlyLinkToAuthoritativeGoogleIdentity() {

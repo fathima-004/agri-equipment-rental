@@ -56,7 +56,13 @@ class GooglePrimaryKeyMigrationTest {
                 assertEquals(staffId, rows.getObject("id", UUID.class));
                 assertEquals("STAFF", rows.getString("role"));
             }
-            try (var rows = statement.executeQuery("SELECT COUNT(*) FROM user_accounts")) {
+            try (var rows = statement.executeQuery("SELECT farmer_id, account_id, phone FROM farmers")) {
+                assertTrue(rows.next());
+                assertTrue(rows.getLong("farmer_id") > 0);
+                assertEquals(farmerId, rows.getObject("account_id", UUID.class));
+                assertNull(rows.getString("phone"));
+                assertFalse(rows.next());
+            }            try (var rows = statement.executeQuery("SELECT COUNT(*) FROM user_accounts")) {
                 assertTrue(rows.next());
                 assertEquals(1, rows.getInt(1));
             }

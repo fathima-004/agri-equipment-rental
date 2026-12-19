@@ -1,6 +1,8 @@
 package com.dharti360.api.login.service;
 
 import com.dharti360.api.login.model.*;
+import com.dharti360.api.farmer.service.FarmerService;
+import com.dharti360.api.farmer.view.FarmerProfileInput;
 import com.dharti360.api.login.view.*;
 import com.dharti360.api.login.repository.*;
 import jakarta.persistence.EntityManager;
@@ -17,15 +19,17 @@ public class LoginService {
     private final UserRepository users;
     private final InvitationRepository invitations;
     private final EntityManager entities;
+    private final FarmerService farmers;
 
-    public LoginService(UserRepository users, InvitationRepository invitations, EntityManager entities) {
+    public LoginService(UserRepository users, InvitationRepository invitations, EntityManager entities, FarmerService farmers) {
         this.users = users;
         this.invitations = invitations;
         this.entities = entities;
+        this.farmers = farmers;
     }
 
     @Transactional
-    public AccountView register(String name, Role role, GoogleProfile google) {
+    public AccountView register(String name, Role role, GoogleProfile google, FarmerProfileInput farmerProfile) {
         if (google == null || google.subject() == null || google.subject().isBlank()) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sign in with Google first.");
         }
@@ -37,7 +41,13 @@ public class LoginService {
         if (users.existsById(google.subject()) || users.findByEmail(email).isPresent() || invitations.existsById(email)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This Google account is already registered or invited.");
         }
-        return insertAccount(new UserAccount(name.strip(), email, google.subject(), role));
+        if (role == Role.FARMER && farmerProfile == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter your farmer contact details.");
+        }
+        if (role != Role.FARMER && farmerProfile != null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Farmer details require the farmer role.");
+        }
+        return insertAccount(new UserAccount(name.strip(), email, google.subject(), role), farmerProfile);
     }
 
     @Transactional
@@ -78,16 +88,17 @@ public class LoginService {
         var invitation = pending.get();
         requirePortal(invitation.getRole(), adminPortal);
         var account = new UserAccount(invitation.getId(), invitation.getName(), email, profile.subject(), invitation.getRole());
-        var view = insertAccount(account);
+        var view = insertAccount(account, null);
         invitations.delete(invitation);
         return Optional.of(view);
     }
 
-    private AccountView insertAccount(UserAccount account) {
+    private AccountView insertAccount(UserAccount account, FarmerProfileInput farmerProfile) {
         try {
             // Persist always inserts, so a concurrent duplicate cannot overwrite another role.
             entities.persist(account);
             entities.flush();
+            if (account.getRole() == Role.FARMER) farmers.create(account.getId(), farmerProfile);
             return AccountView.from(account);
         } catch (PersistenceException ex) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This Google account already has a role.", ex);

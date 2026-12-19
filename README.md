@@ -37,12 +37,12 @@ Visit http://localhost:5173/ or http://localhost:5173/admin/login. Vite proxies 
 to Spring Boot on port 8080. The default development database is a local H2 file under backend/data.
 For PostgreSQL, set DB_URL to a JDBC URL and supply DB_USER and DB_PASSWORD. Flyway manages schema migrations. Use HTTPS and SESSION_SECURE=true when deployed.
 
-## Farmer identity verification
+## Farmer profiles
 
-A farmer can register with Google while identity verification remains pending. DigiLocker requester
-approval and API credentials are required before accepting an Aadhaar verification result. Do not
-request or store raw Aadhaar numbers or OTPs in Dharti360. Use the approved provider's consent flow.
-
+Farmer registration collects mobile number, village, district, state, optional PIN code and preferred
+language. The farmers table has a generated numeric ID and a unique account UUID foreign key to
+user_accounts. Existing signups receive a profile with empty contact details that can be completed
+from the farmer workspace. Name and email come from the linked account. Aadhaar is not collected.
 ## Verification
 
     cd backend
