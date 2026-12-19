@@ -55,7 +55,8 @@ class OperatorEquipmentIntegrationTest {
 
     @Test
     void attachmentsHaveUniqueSerialsAndSeparateConditionAndUsage() {
-        var fleet = attachments.list();
+        // Small tools (sprayers, pumps) are non-operator units too, but not attachments.
+        var fleet = attachments.list().stream().filter(unit -> !unit.equipmentType().equals("Battery sprayer") && !unit.equipmentType().equals("Water pump")).toList();
         assertEquals(7, fleet.size());
         assertEquals(5, fleet.stream().filter(unit -> unit.equipmentType().equals("Seed drill")).count());
         assertEquals(2, fleet.stream().filter(unit -> unit.equipmentType().equals("Straw reaper")).count());
@@ -75,7 +76,7 @@ class OperatorEquipmentIntegrationTest {
         assertEquals(EquipmentCondition.GOOD, updated.details().conditionStatus());
         assertThrows(ResponseStatusException.class, () -> attachments.update(fleet.get(1).serialId(), details));
         attachments.syncFleet();
-        assertEquals(7, attachments.list().size());
+        assertEquals(13, attachments.list().size()); // 7 attachments + 6 small tools
         assertEquals("ATT-123", attachments.get(unit.serialId()).details().manufacturerSerial());
     }
     private EquipmentDetails details(String registration, BigDecimal odometer, int identity) {

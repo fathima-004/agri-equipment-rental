@@ -13,7 +13,8 @@ public final class CallPrompts {
             "July", "August", "September", "October", "November", "December");
     /** Hindi names of FarmData.machineTypes(), same order. */
     private static final java.util.Map<String, String> MACHINE_HI = java.util.Map.of(
-            "Tractor", "ट्रैक्टर", "Seed drill", "सीड ड्रिल", "Harvester", "हार्वेस्टर", "Straw reaper", "स्ट्रॉ रीपर");
+            "Tractor", "ट्रैक्टर", "Seed drill", "सीड ड्रिल", "Harvester", "हार्वेस्टर", "Straw reaper", "स्ट्रॉ रीपर",
+            "Battery sprayer", "बैटरी स्प्रेयर", "Water pump", "पानी पंप");
     public static final List<String> COMPLAINTS = List.of("BREAKDOWN", "OPERATOR_ABSENT", "WRONG_BILL", "OTHER");
 
     static String t(String lang, String hi, String en) { return "hi".equals(lang) ? hi : en; }
@@ -64,8 +65,8 @@ public final class CallPrompts {
     }
 
     public static String askMachine(String lang) {
-        return t(lang, "कौन सी मशीन चाहिए? ट्रैक्टर के लिए 1, सीड ड्रिल के लिए 2, हार्वेस्टर के लिए 3, स्ट्रॉ रीपर के लिए 4 दबाइए।",
-                "Which machine do you need? Tractor, press 1. Seed drill, press 2. Harvester, press 3. Straw reaper, press 4.");
+        return t(lang, "कौन सी मशीन चाहिए? ट्रैक्टर के लिए 1, सीड ड्रिल के लिए 2, हार्वेस्टर के लिए 3, स्ट्रॉ रीपर के लिए 4, बैटरी स्प्रेयर के लिए 5, पानी पंप के लिए 6 दबाइए।",
+                "Which machine do you need? Tractor, press 1. Seed drill, press 2. Harvester, press 3. Straw reaper, press 4. Battery sprayer, press 5. Water pump, press 6.");
     }
 
     /** "25 दिसंबर" or "25 से 27 दिसंबर तक" style range. */

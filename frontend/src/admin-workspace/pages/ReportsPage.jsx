@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { adminApi } from '../api';
 import { DataTable } from '../components/DataTable';
+import { OwnerPanel } from '../components/OwnerPanel';
 import { useQuery } from '../components/useQuery';
 import { rupees } from '../../shared/format';
 import { ErrorNote, Loading } from '../../shared/Status';
@@ -55,6 +56,8 @@ export function ReportsPage() {
     <form className="admin-filters" onSubmit={e => e.preventDefault()}>
       <label>From<input type="date" value={range.from} onChange={e => setRange({ ...range, from: e.target.value })}/></label>
       <label>To<input type="date" value={range.to} onChange={e => setRange({ ...range, to: e.target.value })}/></label>
+      <button type="button" className="text-button" onClick={() => setRange({ from: shift(0), to: shift(0) })}>Today</button>
+      <button type="button" className="text-button" onClick={() => setRange({ from: shift(-6), to: shift(0) })}>This week</button>
       <button type="button" className="text-button" onClick={() => setRange({ from: shift(-29), to: shift(0) })}>Last 30 days</button>
       <button type="button" className="text-button" onClick={() => setRange({ from: shift(-89), to: shift(30) })}>Season view</button>
     </form>
@@ -68,6 +71,7 @@ export function ReportsPage() {
         <div className="stat"><span>Checkout success</span><strong>{data.checkoutConversion == null ? '—' : data.checkoutConversion + '%'}</strong></div>
         <div className="stat"><span>Open repairs · complaints</span><strong>{data.openMaintenance} · {data.complaints}</strong></div>
       </div>
+      <OwnerPanel range={range}/>
       <h2>Money collected per day</h2>
       <Bars rows={data.collectedByDay}/>
 

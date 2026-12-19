@@ -47,3 +47,8 @@ CREATE TABLE sms_outbox (
     created_at TIMESTAMP(6) WITH TIME ZONE NOT NULL
 );
 CREATE INDEX sms_outbox_ref ON sms_outbox (reason, ref);
+
+-- The 40% subsidy claim on a new machine (the new harvester): cost, claim amount and where the claim stands.
+ALTER TABLE operator_equipment ADD COLUMN purchase_paise BIGINT;
+ALTER TABLE operator_equipment ADD COLUMN subsidy_paise BIGINT;
+ALTER TABLE operator_equipment ADD COLUMN subsidy_status VARCHAR(12);

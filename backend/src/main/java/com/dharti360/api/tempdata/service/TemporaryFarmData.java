@@ -14,7 +14,7 @@ import java.util.stream.Collectors;
 /** TEMPORARY implementation of FarmData on the temp_ tables. Replace with the real backend later. */
 @Service
 public class TemporaryFarmData implements FarmData {
-    public static final List<String> TYPES = List.of("Tractor", "Seed drill", "Harvester", "Straw reaper");
+    public static final List<String> TYPES = List.of("Tractor", "Seed drill", "Harvester", "Straw reaper", "Battery sprayer", "Water pump");
 
     private final TempFarmerRepository farmers;
     private final TempMachineRepository machines;
