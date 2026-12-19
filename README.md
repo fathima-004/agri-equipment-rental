@@ -39,7 +39,7 @@ For PostgreSQL, set DB_URL to a JDBC URL and supply DB_USER and DB_PASSWORD. Fly
 
 ## Farmer profiles
 
-Farmer registration collects mobile number, total farm area in acres, village, district, state, optional PIN code and preferred language. The farmers table has a generated numeric ID and a unique account UUID foreign key to
+Farmer registration collects mobile number, total farm area in acres, village, district, state, required six-digit PIN code and preferred language. The farmers table has a generated numeric ID and a unique account UUID foreign key to
 user_accounts. Existing signups receive a profile with empty contact details that can be completed
 from the farmer workspace. Name and email come from the linked account. Aadhaar is not collected.
 ## Verification

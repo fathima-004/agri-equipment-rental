@@ -26,8 +26,8 @@ export function FarmerFields({ values = {} }) {
       <label className="field">State
         <input name="state" required maxLength={100} placeholder="State" defaultValue={values.state || ''}/>
       </label>
-      <label className="field">PIN code <small>(optional)</small>
-        <input name="postalCode" inputMode="numeric" autoComplete="postal-code" maxLength={6}
+      <label className="field">PIN code
+        <input name="postalCode" required inputMode="numeric" autoComplete="postal-code" maxLength={6}
           pattern="[1-9][0-9]{5}" placeholder="6-digit PIN" defaultValue={values.postalCode || ''}/>
       </label>
       <label className="field">Preferred language

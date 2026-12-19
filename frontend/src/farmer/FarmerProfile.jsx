@@ -60,7 +60,7 @@ export function FarmerProfile() {
         <div><dt>Village</dt><dd>{profile.village}</dd></div>
         <div><dt>District</dt><dd>{profile.district}</dd></div>
         <div><dt>State</dt><dd>{profile.state}</dd></div>
-        <div><dt>PIN code</dt><dd>{profile.postalCode || 'Not provided'}</dd></div>
+        <div><dt>PIN code</dt><dd>{profile.postalCode}</dd></div>
         <div><dt>Language</dt><dd>{languageOptions.find(item => item.value === profile.preferredLanguage)?.label}</dd></div>
       </dl>
       <button className="text-button profile-edit" type="button" onClick={() => { setSaved(false); setEditing(true); }}>Edit farmer details</button>

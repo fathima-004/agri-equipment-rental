@@ -76,6 +76,6 @@ public class Farmer {
     public Instant getUpdatedAt() { return updatedAt; }
 
     public boolean isComplete() {
-        return phone != null && village != null && district != null && state != null && preferredLanguage != null && farmAreaAcres != null;
+        return phone != null && village != null && district != null && state != null && postalCode != null && preferredLanguage != null && farmAreaAcres != null;
     }
 }

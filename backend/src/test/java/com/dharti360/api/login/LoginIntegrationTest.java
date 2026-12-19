@@ -81,17 +81,27 @@ class LoginIntegrationTest {
         assertEquals(new BigDecimal("2.50"), farmer.farmAreaAcres());
         assertTrue(farmer.complete());
 
-        var edited = farmers.update(account.id(), new FarmerProfileInput("9876543211", "Rampur", "Indore", "Madhya Pradesh", null, "en", new BigDecimal("3.75")));
+        var edited = farmers.update(account.id(), new FarmerProfileInput("9876543211", "Rampur", "Indore", "Madhya Pradesh", "453002", "en", new BigDecimal("3.75")));
         assertEquals(farmer.farmerId(), edited.farmerId());
         assertEquals("en", edited.preferredLanguage());
+        assertEquals("453002", edited.postalCode());
         assertEquals(new BigDecimal("3.75"), edited.farmAreaAcres());
         assertEquals("9876543211", farmers.get(account.id()).phone());
+        assertThrows(ResponseStatusException.class, () -> farmers.update(account.id(),
+                new FarmerProfileInput("9876543211", "Rampur", "Indore", "Madhya Pradesh", null, "en", new BigDecimal("3.75"))));
+        assertThrows(ResponseStatusException.class, () -> farmers.update(account.id(),
+                new FarmerProfileInput("9876543211", "Rampur", "Indore", "Madhya Pradesh", "012345", "en", new BigDecimal("3.75"))));
+        assertEquals("453002", farmers.get(account.id()).postalCode());
+        var missingPin = new GoogleProfile("missing-pin", "missing-pin@gmail.com", "Missing Pin");
+        assertThrows(ResponseStatusException.class, () -> login.register("Missing Pin", Role.FARMER, missingPin,
+                new FarmerProfileInput("9876543210", "Rampur", "Indore", "Madhya Pradesh", "", "hi", new BigDecimal("2.00"))));
+        assertTrue(login.resolveGoogle(missingPin, true, false).isEmpty());
 
         var invalid = new GoogleProfile("invalid-farmer", "invalid-farmer@gmail.com", "Invalid Farmer");
         assertThrows(ResponseStatusException.class, () -> login.register("Invalid Farmer", Role.FARMER, invalid,
-                new FarmerProfileInput("123", "Rampur", "Indore", "Madhya Pradesh", null, "hi", new BigDecimal("2.00"))));
+                new FarmerProfileInput("123", "Rampur", "Indore", "Madhya Pradesh", "453001", "hi", new BigDecimal("2.00"))));
         assertTrue(login.resolveGoogle(invalid, true, false).isEmpty());
-        assertThrows(ResponseStatusException.class, () -> farmers.update(account.id(), new FarmerProfileInput("9876543210", "Rampur", "Indore", "Madhya Pradesh", null, "hi", new BigDecimal("-1"))));
+        assertThrows(ResponseStatusException.class, () -> farmers.update(account.id(), new FarmerProfileInput("9876543210", "Rampur", "Indore", "Madhya Pradesh", "453001", "hi", new BigDecimal("-1"))));
     }
     @Test
     void invitedAccountsOnlyLinkToAuthoritativeGoogleIdentity() {

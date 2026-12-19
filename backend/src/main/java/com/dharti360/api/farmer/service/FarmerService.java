@@ -57,7 +57,7 @@ public class FarmerService {
         String district = requiredLocation(input.district(), "district");
         String state = requiredLocation(input.state(), "state");
         String pin = clean(input.postalCode());
-        if (pin != null && !pin.matches("[1-9][0-9]{5}")) throw badRequest("Enter a valid six-digit PIN code.");
+        if (pin == null || !pin.matches("[1-9][0-9]{5}")) throw badRequest("Enter a valid six-digit PIN code.");
         String language = clean(input.preferredLanguage());
         if (language == null || !LANGUAGES.contains(language)) throw badRequest("Choose a preferred language.");
         BigDecimal area = input.farmAreaAcres();
