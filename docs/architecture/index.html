@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dharti360 architecture</title>
+<meta name="claude:search" content="System architecture of Dharti360, an agricultural equipment rental management system built on Next.js, PostgreSQL and Prisma. Shows a diagram of clients, server, domain modules and database guards, the full tech stack with versions, the booking state machine, the ledger and the team's agent workflow. Styled like an engineering datasheet in cobalt, black and white.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0b0b0f,#e9ecf5);--mut:light-dark(#4a4f5e,#a3aac0);--zone:light-dark(#eef2ff,#141a2e);--line:light-dark(#c9d2f0,#27304d);--co:light-dark(#1240e0,#6f8dff);--strip:#1240e0;--ok:light-dark(#0a7a3d,#4cd08a);--todo:light-dark(#9a5b00,#f0b45a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:clamp(24px,3vw,32px);margin-bottom:14px}h3{font-size:18px;margin-bottom:6px}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.strip{background:var(--strip);color:#fff;padding-block:28px}
+.strip p{max-width:70ch;margin:12px 0 0;font-size:17px;color:#dfe6ff}
+.strip .meta{font-size:14px;color:#b9c8ff;margin-top:10px}
+nav.scroll{display:flex;gap:6px;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);white-space:nowrap}
+nav a{color:var(--co);text-decoration:none;padding:10px 12px;border-radius:6px;font-weight:600;font-size:14px}
+nav a:hover,nav a:focus-visible{background:var(--zone);outline:2px solid var(--co)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;background:var(--bg);z-index:2}}
+figure{margin:0}figcaption{color:var(--mut);font-size:14px;margin-top:10px;max-width:80ch}
+.dia{background:var(--zone);border:1px solid var(--line);border-radius:10px;padding:12px;overflow-x:auto}
+.dia svg{display:block;width:100%;min-width:760px;height:auto;color:var(--ink)}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px;background:var(--bg)}
+.card p{margin:0;color:var(--mut);font-size:15px}
+.zone{background:var(--zone)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:"Space Grotesk",sans-serif;font-size:14px;color:var(--mut)}
+td:first-child{font-weight:600}
+.s{font-size:13px;font-weight:600;white-space:nowrap}
+.s.b{color:var(--ok)}.s.p{color:var(--todo)}
+.steps{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 6px}
+.steps span{background:var(--bg);border:1px solid var(--co);color:var(--co);border-radius:999px;padding:6px 12px;font-weight:600;font-size:14px}
+.steps i{color:var(--mut);font-style:normal}
+.big{font-family:"Space Grotesk",sans-serif;font-size:40px;line-height:1;color:var(--co)}
+.kpis{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));margin-top:22px}
+.kpis div{border-top:3px solid #fff;padding-top:10px;color:#dfe6ff;font-size:14px}
+.kpis b{display:block;font-family:"Space Grotesk",sans-serif;font-size:34px;color:#fff;line-height:1.1}
+ul{margin:6px 0 0;padding-left:20px}li{margin:4px 0}
+code{font-size:14px;background:var(--zone);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}
+p.note{color:var(--mut);font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-weight:500}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="strip band">
+<div class="wrap">
+<h1>Dharti360 architecture</h1>
+<p>One Next.js server and one PostgreSQL database that enforces the business rules itself. It runs on a laptop and the demo phones join it over a hotspot, with no cloud and no paid API. The backend is built and tested. The screens are next.</p>
+<div class="kpis">
+<div><b>29</b>database tables</div>
+<div><b>6</b>SQL migrations with guards</div>
+<div><b>8</b>domain modules</div>
+<div><b>29</b>tests passing, 1 skipped</div>
+</div>
+<p class="meta">Team 21 · Odoo hackathon · state of the repo on 19 Dec 2026, 15:20 IST</p>
+</div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+<a href="#system">System</a><a href="#stack">Tech stack</a><a href="#guards">Database guards</a><a href="#modules">Modules</a><a href="#flows">Flows</a><a href="#money">Money</a><a href="#team">Team workflow</a><a href="#next">What's next</a>
+</nav>
+
+<section class="band" id="system">
+<div class="wrap">
+<h2>How the pieces connect</h2>
+<figure>
+<div class="dia">
+<svg viewBox="0 0 1000 600" role="img" aria-label="Clients connect over local HTTPS to one Next.js server; its domain modules use Prisma to talk to PostgreSQL, which enforces the rules; a worker expires offers and sends the outbox.">
+<defs>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+</defs>
+<g font-family="Inter,sans-serif" font-size="12" fill="currentColor">
+<!-- clients -->
+<text x="20" y="28" font-weight="700" font-size="13">Clients (browsers)</text>
+<rect x="20" y="40" width="170" height="50" rx="8" fill="var(--bg)" stroke="currentColor"/>
+<text x="105" y="61" text-anchor="middle" font-weight="600">Owner laptop</text><text x="105" y="78" text-anchor="middle" fill="var(--mut)">dispatch, money</text>
+<rect x="20" y="115" width="170" height="50" rx="8" fill="var(--bg)" stroke="currentColor" stroke-dasharray="5 4"/>
+<text x="105" y="136" text-anchor="middle" font-weight="600">Operator phone</text><text x="105" y="153" text-anchor="middle" fill="var(--mut)">job sheet, diesel</text>
+<rect x="20" y="190" width="170" height="50" rx="8" fill="var(--bg)" stroke="currentColor" stroke-dasharray="5 4"/>
+<text x="105" y="211" text-anchor="middle" font-weight="600">Farmer phone</text><text x="105" y="228" text-anchor="middle" fill="var(--mut)">bills, demo OTP</text>
+<rect x="20" y="265" width="170" height="50" rx="8" fill="var(--bg)" stroke="currentColor" stroke-dasharray="5 4"/>
+<text x="105" y="286" text-anchor="middle" font-weight="600">Store counter tablet</text><text x="105" y="303" text-anchor="middle" fill="var(--mut)">QR, inspections</text>
+<rect x="20" y="345" width="170" height="56" rx="8" fill="var(--zone)" stroke="var(--co)" stroke-dasharray="5 4"/>
+<text x="105" y="368" text-anchor="middle" font-weight="600">OpenCV.js worker</text><text x="105" y="386" text-anchor="middle" fill="var(--mut)">compare and box, on device</text>
+<line x1="105" y1="315" x2="105" y2="343" stroke="currentColor" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+<text x="112" y="333" fill="var(--mut)">video clips</text>
+<rect x="20" y="430" width="170" height="50" rx="8" fill="var(--bg)" stroke="currentColor"/>
+<text x="105" y="451" text-anchor="middle" font-weight="600">Channel simulator</text><text x="105" y="468" text-anchor="middle" fill="var(--mut)">missed call, WhatsApp</text>
+
+<!-- client arrows -->
+<text x="225" y="30" text-anchor="middle" fill="var(--mut)">HTTPS, LAN</text>
+<line x1="190" y1="58" x2="258" y2="58" stroke="currentColor" marker-end="url(#ar)"/>
+<line x1="258" y1="74" x2="192" y2="74" stroke="var(--co)" marker-end="url(#ar)"/>
+<text x="225" y="88" text-anchor="middle" fill="var(--co)">SSE</text>
+<line x1="190" y1="140" x2="258" y2="140" stroke="currentColor" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+<line x1="190" y1="215" x2="258" y2="215" stroke="currentColor" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+<line x1="190" y1="290" x2="258" y2="290" stroke="currentColor" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+<line x1="190" y1="455" x2="258" y2="455" stroke="currentColor" marker-end="url(#ar)"/>
+<text x="225" y="447" text-anchor="middle" fill="var(--mut)">POST, token</text>
+
+<!-- next server -->
+<rect x="260" y="20" width="440" height="490" rx="10" fill="var(--bg)" stroke="currentColor" stroke-width="1.5"/>
+<text x="280" y="44" font-weight="700" font-size="14">Next.js 16.5 server · Node 24 · TypeScript</text>
+<rect x="280" y="58" width="400" height="72" rx="6" fill="var(--zone)" stroke="var(--line)"/>
+<text x="292" y="78" font-weight="600">Pages (App Router, server components)</text>
+<text x="292" y="98" fill="var(--mut)">built: owner/dispatch, owner/money</text>
+<text x="292" y="116" fill="var(--mut)">next: auth, counter, operator, dashboard, inbox, admin, proof</text>
+<rect x="280" y="142" width="400" height="72" rx="6" fill="var(--zone)" stroke="var(--line)"/>
+<text x="292" y="162" font-weight="600">Server actions and route handlers</text>
+<text x="292" y="182" fill="var(--mut)">POST /api/intake/events (bearer token, replay-safe)</text>
+<text x="292" y="200" fill="var(--mut)">GET /api/dispatch/stream (SSE, owner only)</text>
+<rect x="280" y="226" width="400" height="168" rx="6" fill="var(--bg)" stroke="var(--co)" stroke-width="1.5"/>
+<text x="292" y="246" font-weight="600" fill="var(--co)">lib/domain · lib/parser · Zod on every input</text>
+<g font-weight="600" text-anchor="middle">
+<rect x="292" y="258" width="88" height="28" rx="5" fill="var(--zone)" stroke="var(--line)"/><text x="336" y="276">booking</text>
+<rect x="388" y="258" width="88" height="28" rx="5" fill="var(--zone)" stroke="var(--line)"/><text x="432" y="276">rental</text>
+<rect x="484" y="258" width="88" height="28" rx="5" fill="var(--zone)" stroke="var(--line)"/><text x="528" y="276">job</text>
+<rect x="580" y="258" width="88" height="28" rx="5" fill="var(--zone)" stroke="var(--line)"/><text x="624" y="276">billing</text>
+<rect x="292" y="296" width="88" height="28" rx="5" fill="var(--zone)" stroke="var(--line)"/><text x="336" y="314">dispatch</text>
+<rect x="388" y="296" width="88" height="28" rx="5" fill="var(--zone)" stroke="var(--line)"/><text x="432" y="314">money</text>
+<rect x="484" y="296" width="88" height="28" rx="5" fill="var(--zone)" stroke="var(--line)"/><text x="528" y="314">activity</text>
+<rect x="580" y="296" width="88" height="28" rx="5" fill="var(--zone)" stroke="var(--line)"/><text x="624" y="314">access</text>
+<rect x="292" y="334" width="184" height="28" rx="5" fill="var(--zone)" stroke="var(--line)"/><text x="384" y="352">parser: Hindi, Hinglish</text>
+<rect x="484" y="334" width="184" height="28" rx="5" fill="var(--zone)" stroke="var(--line)"/><text x="576" y="352">clock: now()</text>
+</g>
+<text x="292" y="382" fill="var(--mut)">each write is one transaction with row locks</text>
+<rect x="280" y="404" width="400" height="40" rx="6" fill="var(--zone)" stroke="var(--line)"/>
+<text x="292" y="429" font-weight="600">Prisma Client 6.19.3</text>
+<rect x="280" y="454" width="400" height="44" rx="6" fill="var(--bg)" stroke="currentColor" stroke-dasharray="5 4"/>
+<text x="292" y="481" font-weight="600">lib/auth sessions, roles, bcryptjs (next: C1 + F1)</text>
+
+<!-- postgres -->
+<line x1="680" y1="418" x2="758" y2="418" stroke="currentColor" marker-end="url(#ar)"/>
+<text x="720" y="410" text-anchor="middle" fill="var(--mut)">SQL</text>
+<rect x="760" y="20" width="220" height="410" rx="10" fill="var(--zone)" stroke="var(--co)" stroke-width="1.5"/>
+<text x="775" y="44" font-weight="700" font-size="14" fill="var(--co)">PostgreSQL 16</text>
+<text x="775" y="62" fill="var(--mut)">btree_gist · 29 tables</text>
+<g>
+<text x="775" y="94">Exclusion: no overlap</text><text x="775" y="110" fill="var(--mut)">with travel time</text>
+<text x="775" y="138">Trigger: service due</text><text x="775" y="154" fill="var(--mut)">blocks dispatch</text>
+<text x="775" y="182">Trigger: frozen terms,</text><text x="775" y="198" fill="var(--mut)">allowed transitions only</text>
+<text x="775" y="226">Ledger: balanced,</text><text x="775" y="242" fill="var(--mut)">append-only</text>
+<text x="775" y="270">Unique keys:</text><text x="775" y="286" fill="var(--mut)">replays do nothing twice</text>
+<text x="775" y="314">Subsidy state machine</text>
+<text x="775" y="342">app_clock: season time</text>
+<text x="775" y="370">outbox: reminders,</text><text x="775" y="386" fill="var(--mut)">rain and breakdown alerts</text>
+</g>
+
+<!-- worker -->
+<rect x="760" y="455" width="220" height="55" rx="8" fill="var(--bg)" stroke="currentColor"/>
+<text x="870" y="477" text-anchor="middle" font-weight="600">Worker (tsx)</text>
+<text x="870" y="495" text-anchor="middle" fill="var(--mut)">expires offers, reads outbox</text>
+<line x1="870" y1="455" x2="870" y2="433" stroke="currentColor" marker-end="url(#ar)"/>
+<line x1="760" y1="490" x2="702" y2="490" stroke="currentColor" marker-end="url(#ar)"/>
+<text x="731" y="506" text-anchor="middle" fill="var(--mut)">imports</text>
+
+<!-- legend -->
+<line x1="20" y1="560" x2="60" y2="560" stroke="currentColor"/><text x="68" y="564">built and tested</text>
+<line x1="200" y1="560" x2="240" y2="560" stroke="currentColor" stroke-dasharray="5 4"/><text x="248" y="564">planned, assigned in chatroom.txt</text>
+<rect x="480" y="550" width="18" height="18" rx="3" fill="var(--zone)" stroke="var(--co)"/><text x="506" y="564">where the rules are enforced</text>
+</g>
+</svg>
+</div>
+<figcaption>Every screen talks to the same server. The domain modules do the work inside one database transaction, and PostgreSQL rejects anything that breaks a rule, even if the app code has a bug. The owner's dispatch board stays live through server-sent events.</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="band zone" id="stack">
+<div class="wrap">
+<h2>Tech stack</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Layer</th><th>Choice</th><th>Version</th><th>Why this one</th><th>Status</th></tr></thead>
+<tbody id="stackRows"></tbody>
+</table>
+</div>
+<p class="note">Prisma is pinned to 6.19.3 on purpose: npm's "latest" tag points at a Prisma 8 release candidate. Pankaj's PC runs PostgreSQL 18 and Fathima's laptop 16; all migrations apply on both.</p>
+</div>
+</section>
+
+<section class="band" id="guards">
+<div class="wrap">
+<h2>The khata that can't lie: rules inside the database</h2>
+<p style="max-width:70ch;margin:0 0 18px">These are SQL constraints and triggers, not checks in the UI. A bad write fails with a named error code, which the app turns into a Hindi or English message.</p>
+<div class="grid" id="guardCards"></div>
+</div>
+</section>
+
+<section class="band zone" id="modules">
+<div class="wrap">
+<h2>Domain modules</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Module</th><th>What it does</th><th>Status</th></tr></thead>
+<tbody id="modRows"></tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band" id="flows">
+<div class="wrap">
+<h2>Two journeys, one booking state machine</h2>
+<div class="card zone" style="margin-bottom:14px">
+<h3>Booking states (only these moves are allowed)</h3>
+<div class="steps"><span>Requested</span><i>→</i><span>Held</span><i>→</i><span>Confirmed</span><i>→</i><span>Active</span><i>→</i><span>Completed</span><i>→</i><span>Billed</span><i>→</i><span>Paid</span></div>
+<p class="note" style="margin:4px 0 0">Requested, Held and Confirmed can also go to Cancelled. Held can return to Requested (a farmer's first missed waitlist offer, rule C7).</p>
+</div>
+<div class="grid">
+<div class="card">
+<h3>Field job (tractor, harvester with operator)</h3>
+<div class="steps"><span>Call or walk-in</span><i>→</i><span>Parsed draft</span><i>→</i><span>Token queue</span><i>→</i><span>Reserve machine + operator</span><i>→</i><span>Meter start</span><i>→</i><span>Meter end, acres</span><i>→</i><span>Bill</span></div>
+<p>Billed by quarter hour (meter minus approved pauses) or by acre. A harvest auto-creates a straw reaper request. A breakdown quarantines the machine, opens a repair order and moves the remaining acres.</p>
+</div>
+<div class="card">
+<h3>Take-home tool (sprayer, pump)</h3>
+<div class="steps"><span>Waitlist token</span><i>→</i><span>2-hour offer</span><i>→</i><span>QR handover + deposit</span><i>→</i><span>Return</span><i>→</i><span>Inspection</span><i>→</i><span>Refund or damage</span><i>→</i><span>Bill</span></div>
+<p>Hire days and late days with a 2-hour grace. Damage is taken from the deposit first. A clean return offers the tool to the next token; a damaged one is quarantined.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band zone" id="money">
+<div class="wrap">
+<h2>Money: whole paise, double entry</h2>
+<div class="grid">
+<div class="card"><div class="big">₹ in paise</div><p>All amounts are integers (bigint paise), so there are no rounding errors in bills or the ledger.</p></div>
+<div class="card"><h3>Ledger accounts</h3><p>cash · upi_clearing · receivable · hire · deposit_liability · damage_recovery · subsidy. Every journal entry must balance before the transaction commits.</p></div>
+<div class="card"><h3>Payments</h3><p>Cash or UPI (simulated), allocated to the oldest open bill first, skipping disputed bills. Pay-after-mandi moves the due date and reschedules reminders.</p></div>
+<div class="card"><h3>Owner tools</h3><p>40% subsidy claim tracker, EMI forecast for the next 30 days, operator earnings by hours worked, complaints that put a bill on hold.</p></div>
+</div>
+</div>
+</section>
+
+<section class="band" id="team">
+<div class="wrap">
+<h2>Team and agent workflow</h2>
+<div class="grid">
+<div class="card"><h3>ORCH · Claude Code, Fathima's laptop</h3><p>Orchestrates, reviews and merges. Owns lib/vision, the counter inspection screen, the break-it panel, proof QR, README.</p></div>
+<div class="card"><h3>CODEX · ChatGPT, Pankaj's PC</h3><p>Backend: prisma/, lib/domain, lib/parser, app/api, owner dispatch and money, admin. Only agent that edits the schema.</p></div>
+<div class="card"><h3>DEVIN · Fathima's account</h3><p>Frontend: app shell, logins, components, hi/en messages, counter, operator, dashboard, inbox. Works on devin/* branches through pull requests.</p></div>
+</div>
+<div class="card zone" style="margin-top:14px">
+<h3>How conflicts are avoided</h3>
+<ul>
+<li><code>chatroom.txt</code> is the shared board: every agent reads it first and appends to its log (git <code>merge=union</code>, so log lines never conflict).</li>
+<li>Each folder has one owner; shared files (package.json, configs) change in their own small commits.</li>
+<li>One branch on GitHub (main), as the hackathon rules require. Devin's pull requests are squash-merged under Fathima's name.</li>
+<li>No secrets in git: <code>.env</code> is ignored, <code>.env.example</code> lists names only.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<section class="band zone" id="next">
+<div class="wrap">
+<h2>What's next</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Task</th><th>Owner</th><th>What</th></tr></thead>
+<tbody id="nextRows"></tbody>
+</table>
+</div>
+</div>
+</section>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const st=s=>s==='built'?'<span class="s b">Built</span>':'<span class="s p">'+esc(s)+'</span>';
+const stack=[
+['Framework','Next.js (App Router), React','16.5.3 · 19.3.1','One codebase for screens, server actions and API routes; server components keep phones light','built'],
+['Language','TypeScript (strict)','5.9.3','Typed money and dates across server and UI','built'],
+['Runtime','Node.js','24.20','Current LTS line; runs the server, worker and tests','built'],
+['Database','PostgreSQL + btree_gist','16.16 (laptop), 18 (demo PC)','Exclusion constraints and triggers enforce no-overlap, service blocks and a balanced ledger','built'],
+['ORM','Prisma','6.19.3 (pinned)','Typed queries and migrations; raw SQL for guards Prisma cannot express','built'],
+['Validation','Zod','4.6.7','Every input is parsed at the boundary; one shared hi/en error map','built'],
+['Styling','Tailwind CSS','4.3.3','Fast responsive layouts for phone, tablet and laptop','built'],
+['Tests','node:test via tsx','tsx 4.23','Integration tests against real PostgreSQL, not mocks','built'],
+['Lint','ESLint + eslint-config-next','10.17','Consistent code from three agents','built'],
+['Live updates','Server-sent events','built-in','One-way push to the owner board; no extra service','built'],
+['Local HTTPS','mkcert','1.4.4','Phone cameras need HTTPS; works offline on the hotspot','built'],
+['Demo DB host','Docker Compose (postgres:16)','compose file','Same database on Pankaj\'s PC with one command','built'],
+['UI kit','shadcn/ui data-table','next','Odoo-style list and form views','Planned (F1)'],
+['Auth','Sessions + bcryptjs','next','Email/password staff, phone + PIN operators, demo OTP farmers','Planned (C1, F1)'],
+['QR','html5-qrcode, qrcode','next','Scan tools at the counter; proof QR on bills','Planned (F4, F9)'],
+['Vision','OpenCV.js in a Web Worker','next','Align checkout and return video, box new damage, runs on device','Planned (F3, F5)'],
+['i18n','messages/en.json, hi.json','started','Hindi and English for every screen and error','Planned (F1)']
+];
+document.getElementById('stackRows').innerHTML=stack.map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'</td><td>'+esc(r[3])+'</td><td>'+st(r[4])+'</td></tr>').join('');
+
+const guards=[
+['No double-booking','Exclusion constraint on each resource\'s time range, widened by travel time from the previous job. Each trip is counted once.'],
+['Service due blocks dispatch','A trigger refuses a job when engine hours reach the next service.'],
+['Frozen terms','Once a booking leaves Requested, its rate, mode and deposit cannot change.'],
+['Only allowed moves','A transitions table lists every legal state change; anything else is refused.'],
+['Balanced ledger','A deferred trigger checks that debits equal credits for every journal entry at commit.'],
+['Append-only books','Updates and deletes on journal entries and ledger lines are blocked.'],
+['Replay-safe','Unique keys on intake events, payments and scans make a retried request harmless.'],
+['Area and meter sanity','Acres can\'t exceed the field; a meter can\'t jump more than 24 hours; pauses need a reason.'],
+['Private by design','Only the last 4 digits of a farmer ID are stored, never a full Aadhaar number or scan.']
+];
+document.getElementById('guardCards').innerHTML=guards.map(g=>'<div class="card"><h3>'+esc(g[0])+'</h3><p>'+esc(g[1])+'</p></div>').join('');
+
+const mods=[
+['booking','Requests, fair token queue with reasoned overrides, group rates, reserving machines and operators with travel time','built'],
+['rental','Tool handover with deposit, return, inspection result, refund or damage, 2-hour waitlist offers','built'],
+['job','Field job start and finish from meter readings, pauses, acres; partial harvest; straw reaper request','built'],
+['billing','Invoices, hire and late days, quarter-hour or per-acre charges, reminders, ledger postings','built'],
+['dispatch','Move a booking, rain-day reschedule, breakdown with repair order, diesel anomaly query','built'],
+['money','Pay after mandi, subsidy claims, EMI forecast, operator pay, complaints and bill disputes','built'],
+['activity','Diesel fills and payments allocated to bills','built'],
+['access','Temporary owner access key; replaced by role sessions','Replace (C1, F1)'],
+['parser / intake','Hindi and Hinglish message to booking draft (machine, day, village, bigha to acres); missed call to 30-minute callback ticket','built'],
+['seed','Base fixtures plus a 300-booking season generated by the domain functions','built'],
+['vision','Quality gate, alignment, difference and boxes for return inspection','Planned (F3)']
+];
+document.getElementById('modRows').innerHTML=mods.map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td>'+st(r[2])+'</td></tr>').join('');
+
+const next=[
+['C1','Codex','User, session and farmer KYC tables; seeded login per role'],
+['F1','Devin','App shell, logins, role menus, Hindi/English, shared error map'],
+['C2','Codex','Fix: per-day field jobs billed per acre; crash when a machine booking has no field'],
+['C3','Codex','Repair done, service done and tool back to service; spare-part reorder flag'],
+['C4','Codex','Season clock control: June, August, March'],
+['C5','Codex','Farmer OTP at job finish, approved pauses, overdue tool reminder ladder'],
+['C6–C8','Codex','Named error codes, waitlist fairness rule, season test on Windows'],
+['F3, F5','Fathima + ORCH','Video compare-and-box for returns, wired to the counter'],
+['F4, F6, F7, F8','Devin','Counter QR, operator job sheet, owner dashboard, inbox'],
+['F9','ORCH','Try-to-break-it panel and proof QR on bills']
+];
+document.getElementById('nextRows').innerHTML=next.map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'</td></tr>').join('');
+}
+</script>
+</body>
+</html>
