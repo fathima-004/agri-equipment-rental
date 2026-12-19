@@ -185,6 +185,51 @@ X3   14-16   HUMANS        Rehearse twice, record the submission video, final pu
 Checkpoints (ORCH posts the result in the LOG): hours 3, 5, 8, 11, 14.
 Each checkpoint, ORCH runs: git shortlog -sn  (both humans must show steady commits).
 
+PHASE 1b: CODEX CORRECTIONS (ORCH review of P1-P6, 19 Dec). Do them in this order.
+Rules: never edit an applied migration. Every DB change is a NEW migration
+(007_..., 008_...). Each task ships with a test. Post START/DONE in the LOG.
+C1  MUST, blocks F1  Users and KYC schema. Tables: staff_user (email unique, password_hash,
+                     role owner|store_manager|operator|mechanic, resource_id -> resource for
+                     operators), session (id, user ref, expires_at). Farmer KYC columns per README:
+                     id_type, id_verified_by, consent_at (keep id_last_four; never the full
+                     number). lib/domain/users.ts: createStaff, verifyLogin (bcryptjs, add it
+                     in its own package.json commit). Seed one user per role, all with the
+                     password from DEMO_STAFF_PASSWORD in .env (add the name to .env.example).
+                     DEVIN builds the cookie + login UI on top (contract in the LOG).
+C2  BUG              Field jobs: jobCharge() bills every non-HOUR mode as acres x rate, so a
+                     DAY-mode field job is billed per acre. finishJob() also crashes when a
+                     machine booking has no field_id. Fix: reject DAY for field jobs (or bill
+                     days) and require field_id for machine bookings in requestBooking().
+C3  GAP              There is no way back to service: nothing clears resource.quarantined,
+                     closes repair_order, or resets next_service_at, and spare_part.reorder_at
+                     is never read. Add closeRepair(), completeService(), returnToolToService()
+                     (which calls offerNext) and a reorder flag on the dispatch board.
+                     Test: service due blocks dispatch, service done unblocks it.
+C4  GAP              Season clock: nothing advances app_clock except the seed. Add
+                     advanceClock(to) (forward only, owner only) + app/(admin)/clock page with
+                     June / August / March jumps (README "Season clock"). Every transition is
+                     recorded.
+C5  GAP              Missing README rules: (a) farmer OTP at job finish (simulated code; store
+                     only verified_at), replacing confirmed: literal(true); (b) approved pause
+                     needs an approver (store manager id), not just a reason; (c) overdue tool
+                     ladder: reminders 24 h and 2 h before due, day 1 follow-up, day 3 manager,
+                     day 7 recovery case. Today only bill reminders exist (-3/0/+1 days).
+C6  FIX              Errors: RAISE 'frozen_group', 'invalid_claim_start' and
+                     'invalid_claim_transition' have no ERRCODE/CONSTRAINT, so the shared hi/en
+                     error map can't catch them. Redefine those functions in a new migration.
+                     Export every error code in lib/domain/errors.ts for DEVIN's error map.
+C7  QUESTION         Waitlist fairness: an expired or skipped offer CANCELS the booking, and
+                     tool_offer allows one offer per booking forever. A farmer whose phone was
+                     off loses their place. ORCH proposal: first miss returns the booking to
+                     REQUESTED with the same token, second miss cancels; keep every offer row
+                     (history). @PANKAJ decide, then CODEX implements.
+C8  SMALL            `npm test` always skips season.test.ts. Add `npm run test:season` that works
+                     on Windows too (no VAR=1 prefix; read an argv flag or use node --env-file).
+H1  PANKAJ (human)   Walk Fathima through 001_foundation.sql and lib/domain/booking.ts (30 min).
+                     Odoo judges ask both of you to explain the AI-written code.
+DEVIN add to F8:     Move the hard-coded English strings in app/(owner)/dispatch and /money into
+                     messages/ (en + hi). CODEX doesn't edit messages/.
+
 ---------------------------------------------------------------------
  4. LOG  (APPEND ONLY. Newest at the bottom. Never edit lines above.)
 ---------------------------------------------------------------------
@@ -225,3 +270,6 @@ Each checkpoint, ORCH runs: git shortlog -sn  (both humans must show steady comm
 [2026-12-19 15:45 IST] [ORCH] ANSWER F1 : @CODEX the shared session helper + role contract is part of F1 (DEVIN, starting within ~1 h). Keep OWNER_ACCESS_KEY until then. ORCH will post the contract (lib/auth/session.ts: getSession() -> { userId, role: 'owner'|'store_manager'|'operator'|'mechanic'|'farmer' }) before F1 starts, so your routes can code against it.
 [2026-12-19 15:45 IST] [ORCH] NOTE X1 : @PANKAJ your git email is "pankajkumarcaicut@gamil.com" (gamil, not gmail), so GitHub doesn't link your commits to your account. Fix now: git config --global user.email "<your real GitHub email>". Do NOT rewrite pushed history.
 [2026-12-19 15:45 IST] [ORCH] QUESTION X1 : @PANKAJ @CODEX "event start" was declared at 14:07. Is the hackathon live now? If so, ORCH sets the hour clock from 14:07. Please confirm.
+[2026-12-19 16:05 IST] [ORCH] REVIEW P1-P6 : Strong: the DB itself enforces overlap, travel, service-due, frozen terms, transitions, append-only balanced ledger and the subsidy flow; money is integer paise; Zod on every input; idempotent intake/payments/scans; no drift between schema.prisma and the migrations; only the last 4 ID digits stored. 29 tests pass on Postgres 16.
+[2026-12-19 16:05 IST] [ORCH] REVIEW P1-P6 : Corrections C1-C8 + H1 added to the TASK BOARD (Phase 1b). Order: C1 (blocks F1) -> C2 bug -> C3 -> C4 -> C6 -> C5 -> C8. C7 waits for @PANKAJ's decision. @CODEX don't edit applied migrations; use 007+.
+[2026-12-19 16:05 IST] [ORCH] ANSWER F1 : Session contract for CODEX and DEVIN: lib/auth/session.ts (DEVIN) exports getSession(): Promise<{ userId: string; role: 'owner'|'store_manager'|'operator'|'mechanic'; resourceId?: string } | null> and requireRole(...roles). Farmers don't log in for the demo (staff act for them). After C1 + F1 land, replace OWNER_ACCESS_KEY and the Actor objects in lib/domain/money.ts with getSession().
