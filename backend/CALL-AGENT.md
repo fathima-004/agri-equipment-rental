@@ -21,20 +21,19 @@ Expose port 8080 with a tunnel (cloudflared or ngrok). Base URL for Exotel:
 ## Call flow
 1 Hindi / 2 English → farmer ID + name check → 1 book / 2 status / 3 complaint.
 Book: machine → date → if full another date → if full again a month → earliest free date offered.
-Status: last booking read out; 1 = talk to staff. Complaint: type → recorded → officer callback.
+Status: last booking read out; 1 = talk to staff. Complaint: type → saved + officer callback → 1 = talk to the officer now.
 Wrong ID twice, no free date, complaints and missed calls go to the officer callback list.
 
-## Exotel flow (App Bazaar)
+## Exotel flow (new Flow Builder, flow "Dharti360 Call Agent")
 | Box | Applet | URL | Exits |
 |---|---|---|---|
-| G | Gather, "configure parameters dynamically" | `<base>/gather` | digits → P1, no input → Hangup |
-| P1 | Passthru | `<base>/step` | 200 → P2, 302 → Connect (staff phone) |
-| P2 | Passthru | `<base>/route` | 200 → G, 302 → Voicemail |
-| VM | Voicemail (greeting: `<base>/greeting` clip) | | → P3 |
-| P3 | Passthru | `<base>/recorded` | → G |
-| C | Connect to staff phone | | → Hangup |
+| G | Gather, prompt "From a URL" | `<base>/gather` | Digits entered → P, No input / URL failed → end |
+| P | Passthru | `<base>/step` | Success (200) → back to G, Failed (302) → C |
+| C | Connect, group Support, 30 s | | ends |
 
-Missed-call flow: add a Passthru to `<base>/missed` before its Hangup.
+Exotel has no Voicemail box in this account, so a complaint is saved (with an officer callback) as soon as the
+caller picks the type; pressing 1 then rings the officer. `/recorded` can attach a recording if one is ever passed.
+Missed-call flow: add a Passthru to `<base>/missed` to put missed calls on the callback list.
 
 ## Staff / officer API (signed in)
 - `GET /api/call/callbacks` (open, oldest first), `POST /api/call/callbacks/{id}/done` `{note}`

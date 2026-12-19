@@ -3,20 +3,31 @@ package com.dharti360.api.call.controller;
 import com.dharti360.api.call.service.CallAgentService;
 import com.dharti360.api.call.service.SpeechService;
 import jakarta.servlet.http.HttpServletRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+import tools.jackson.databind.ObjectMapper;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.HashMap;
 import java.util.Map;
 
 /**
  * Exotel webhooks. Exotel does not sign requests, so every URL carries a private key:
- * /api/call/exotel/{key}/gather, /step, /route, /recorded, /missed and /audio/{clip}.wav. Set DHARTI_CALL_KEY (48 hex characters).
+ * /api/call/exotel/{key}/gather, /step, /recorded, /missed and /audio/{clip}.wav. Set DHARTI_CALL_KEY.
+ * Exotel's docs say GET with query parameters; the new Flow Builder says POST. Both are accepted
+ * (query string, form body or JSON body).
  */
 @RestController
 @RequestMapping("/api/call/exotel/{key}")
 public class ExotelCallController {
+    private static final Logger log = LoggerFactory.getLogger(ExotelCallController.class);
+    private static final ObjectMapper JSON = new ObjectMapper();
+
     private final CallAgentService agent;
     private final SpeechService speech;
     private final String key;
@@ -34,8 +45,28 @@ public class ExotelCallController {
     private void check(String supplied) {
         if (!key.matches("[a-f0-9]{48}") || !MessageDigest.isEqual(
                 key.getBytes(StandardCharsets.UTF_8), supplied.getBytes(StandardCharsets.UTF_8))) {
-            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.NOT_FOUND);
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
+    }
+
+    /** Query string and form fields, plus a JSON body if Exotel sends one. */
+    private static Map<String, String> fields(HttpServletRequest request) {
+        Map<String, String> fields = new HashMap<>();
+        request.getParameterMap().forEach((name, values) -> { if (values.length > 0) fields.put(name, values[0]); });
+        String type = request.getContentType();
+        if (type != null && type.toLowerCase().contains("json")) {
+            try {
+                byte[] body = request.getInputStream().readNBytes(32768);
+                if (body.length > 0) {
+                    JSON.readTree(body).properties().forEach(e -> {
+                        if (e.getValue().isValueNode()) fields.putIfAbsent(e.getKey(), e.getValue().asString());
+                    });
+                }
+            } catch (IOException | RuntimeException e) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+            }
+        }
+        return fields;
     }
 
     /** Exotel sends digits wrapped in quotes, for example "\"12\"". */
@@ -49,11 +80,14 @@ public class ExotelCallController {
         return p.matches("[6-9]\\d{9}") ? p : "0000000000";
     }
 
-    private static String sid(String raw) {
-        if (raw == null || !raw.matches("[A-Za-z0-9._:-]{1,120}")) {
-            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST);
-        }
+    private static String sid(Map<String, String> f) {
+        String raw = f.get("CallSid");
+        if (raw == null || !raw.matches("[A-Za-z0-9._:-]{1,120}")) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         return raw;
+    }
+
+    private static String caller(Map<String, String> f) {
+        return phone(f.getOrDefault("CallFrom", f.get("From")));
     }
 
     private String base(HttpServletRequest request) {
@@ -63,53 +97,40 @@ public class ExotelCallController {
                 : publicBase;
     }
 
-    @GetMapping(value = "/gather", produces = MediaType.APPLICATION_JSON_VALUE)
-    public Map<String, Object> gather(@PathVariable String key, @RequestParam("CallSid") String callSid,
-                                      HttpServletRequest request) {
+    @RequestMapping(value = "/gather", method = {RequestMethod.GET, RequestMethod.POST}, produces = MediaType.APPLICATION_JSON_VALUE)
+    public Map<String, Object> gather(@PathVariable String key, HttpServletRequest request) {
         check(key);
-        return agent.gather(sid(callSid), base(request) + "/api/call/exotel/" + key + "/audio");
+        Map<String, String> f = fields(request);
+        log.info("Exotel {} gather {}", request.getMethod(), f.get("CallSid"));
+        return agent.gather(sid(f), base(request) + "/api/call/exotel/" + key + "/audio");
     }
 
-    private static String caller(String callFrom, String from) {
-        return phone(callFrom != null ? callFrom : from);
-    }
-
-    /** P1 Passthru, right after the Gather. 302 = put the caller through to staff (Connect box). Empty body always. */
-    @GetMapping("/step")
-    public ResponseEntity<Void> step(@PathVariable String key, @RequestParam("CallSid") String callSid,
-                                     @RequestParam(value = "CallFrom", required = false) String callFrom,
-                                     @RequestParam(value = "From", required = false) String from,
-                                     @RequestParam(value = "digits", required = false) String digits) {
+    /** P1 Passthru after the Gather. 302 (Failed branch) = put the caller through to staff. Empty body always. */
+    @RequestMapping(value = "/step", method = {RequestMethod.GET, RequestMethod.POST})
+    public ResponseEntity<Void> step(@PathVariable String key, HttpServletRequest request) {
         check(key);
-        boolean staff = agent.step(sid(callSid), caller(callFrom, from), digits(digits));
+        Map<String, String> f = fields(request);
+        log.info("Exotel {} step {} digits={}", request.getMethod(), f.get("CallSid"), f.get("digits"));
+        boolean staff = agent.step(sid(f), caller(f), digits(f.get("digits")));
         return ResponseEntity.status(staff ? HttpStatus.FOUND : HttpStatus.OK).build();
     }
 
-    /** P2 Passthru. 302 = go to the Voicemail box to record a complaint; 200 = back to the Gather. */
-    @GetMapping("/route")
-    public ResponseEntity<Void> route(@PathVariable String key, @RequestParam("CallSid") String callSid) {
+    /** Passthru after the Connect box: attaches the voicemail recording to the complaint, if there is one. */
+    @RequestMapping(value = "/recorded", method = {RequestMethod.GET, RequestMethod.POST})
+    public ResponseEntity<Void> recorded(@PathVariable String key, HttpServletRequest request) {
         check(key);
-        return ResponseEntity.status(agent.route(sid(callSid)) ? HttpStatus.FOUND : HttpStatus.OK).build();
-    }
-
-    /** P3 Passthru, after the Voicemail box: saves the complaint and the officer callback. */
-    @GetMapping("/recorded")
-    public ResponseEntity<Void> recorded(@PathVariable String key, @RequestParam("CallSid") String callSid,
-                                         @RequestParam(value = "CallFrom", required = false) String callFrom,
-                                         @RequestParam(value = "From", required = false) String from,
-                                         @RequestParam(value = "RecordingUrl", required = false) String recordingUrl) {
-        check(key);
-        agent.recorded(sid(callSid), caller(callFrom, from), recordingUrl);
+        Map<String, String> f = fields(request);
+        log.info("Exotel {} recorded {} url={}", request.getMethod(), f.get("CallSid"), f.get("RecordingUrl") != null);
+        agent.recorded(sid(f), caller(f), f.get("RecordingUrl"));
         return ResponseEntity.ok().build();
     }
 
     /** Passthru in the missed-call flow: adds the caller to the officer's callback list. */
-    @GetMapping("/missed")
-    public ResponseEntity<Void> missed(@PathVariable String key, @RequestParam("CallSid") String callSid,
-                                       @RequestParam(value = "CallFrom", required = false) String callFrom,
-                                       @RequestParam(value = "From", required = false) String from) {
+    @RequestMapping(value = "/missed", method = {RequestMethod.GET, RequestMethod.POST})
+    public ResponseEntity<Void> missed(@PathVariable String key, HttpServletRequest request) {
         check(key);
-        agent.missed(sid(callSid), caller(callFrom, from));
+        Map<String, String> f = fields(request);
+        agent.missed(sid(f), caller(f));
         return ResponseEntity.ok().build();
     }
 

@@ -45,4 +45,5 @@ public class Complaint {
     public String getStatus() { return status; }
     public Instant getCreatedAt() { return createdAt; }
     public void setStatus(String status) { this.status = status; }
+    public void setRecordingUrl(String recordingUrl) { this.recordingUrl = recordingUrl; }
 }

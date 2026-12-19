@@ -14,9 +14,9 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Hindi / English keypad call agent. Exotel flow (see backend/CALL-AGENT.md):
- *   G Gather (/gather) --pressed--> P1 Passthru (/step) --200--> P2 Passthru (/route) --200--> back to G
- *   P1 --302--> Connect to staff.   P2 --302--> Voicemail (record complaint) --> P3 Passthru (/recorded) --> G
- *   G with nothing pressed --> Hangup (so a reply that only talks ends the call).
+ *   G Gather (/gather) --digits--> P1 Passthru (/step) --Success (200)--> back to G
+ *   P1 --Failed (302)--> Connect to staff/officer (voicemail if no answer) --> P3 Passthru (/recorded)
+ *   G with nothing pressed --> call ends (so a reply that only talks ends the call).
  */
 @Service
 public class CallAgentService {
@@ -225,9 +225,18 @@ public class CallAgentService {
                     int c = pick(digits, CallPrompts.COMPLAINTS.size());
                     if (c == 0) { again(s, CallPrompts.askComplaint(s.lang)); break; }
                     s.complaint = CallPrompts.COMPLAINTS.get(c - 1);
-                    s.step = Step.RECORD;
+                    // Save the complaint and the officer callback now, so nothing is lost if the caller hangs up.
+                    String callSid = sid;
+                    Complaint complaint = complaints.findByCallSid(callSid).orElseGet(() -> complaints.save(new Complaint(callSid,
+                            s.farmer == null ? null : s.farmer.id(), phone, s.lang, s.complaint, null)));
+                    callback(phone, s, "COMPLAINT", complaint.getId(), "complaint:" + sid);
+                    go(s, Step.RECORD, CallPrompts.complaintSaved(s.lang, complaint.getId()));
                 }
-                case RECORD, STAFF, END -> { }
+                case RECORD -> {
+                    if ("1".equals(digits)) s.step = Step.STAFF;
+                    else go(s, Step.END, CallPrompts.bye(s.lang));
+                }
+                case STAFF, END -> { }
             }
         } catch (RuntimeException e) {
             log.warn("Call agent step failed for {}", sid, e);
@@ -236,20 +245,18 @@ public class CallAgentService {
         return s.step == Step.STAFF;
     }
 
-    /** Passthru P2: true when the caller should now record a complaint (302 to the Voicemail box). */
-    public boolean route(String sid) {
-        CallState s = calls.get(sid);
-        return s != null && s.step == Step.RECORD;
-    }
-
-    /** Passthru P3, after the Voicemail box: save the complaint and put it on the officer's callback list. */
+    /** Passthru after the Connect box: attach the voicemail recording (if any) to the complaint. */
     public void recorded(String sid, String phone, String recordingUrl) {
         CallState s = state(sid);
         String url = recordingUrl != null && recordingUrl.startsWith("https://") && recordingUrl.length() <= 500 ? recordingUrl : null;
         Complaint complaint = complaints.findByCallSid(sid).orElseGet(() -> complaints.save(new Complaint(sid,
                 s.farmer == null ? null : s.farmer.id(), phone, s.lang, s.complaint == null ? "OTHER" : s.complaint, url)));
+        if (url != null && complaint.getRecordingUrl() == null) {
+            complaint.setRecordingUrl(url);
+            complaints.save(complaint);
+        }
         callback(phone, s, "COMPLAINT", complaint.getId(), "complaint:" + sid);
-        go(s, Step.END, CallPrompts.complaintSaved(s.lang, complaint.getId()));
+        go(s, Step.END, CallPrompts.bye(s.lang));
     }
 
     /** Missed-call flow: put the number on the officer's callback list. */
@@ -262,13 +269,13 @@ public class CallAgentService {
         CallState s = state(sid);
         Map<String, Object> body = new LinkedHashMap<>();
         String lang = s.step == Step.LANG ? "hi" : s.lang;
-        body.put("gather_prompt", prompt(audioBase, lang, s.step == Step.RECORD || s.step == Step.STAFF ? CallPrompts.sorry(lang) : s.prompt));
+        body.put("gather_prompt", prompt(audioBase, lang, s.step == Step.STAFF ? CallPrompts.sorry(lang) : s.prompt));
         switch (s.step) {
             case ID -> { body.put("max_input_digits", 6); body.put("finish_on_key", "#"); }
             case DATE, DATE2, MONTH -> { body.put("max_input_digits", 2); body.put("finish_on_key", "#"); }
             default -> { body.put("max_input_digits", 1); body.put("finish_on_key", ""); }
         }
-        boolean ending = s.step == Step.END || s.step == Step.RECORD || s.step == Step.STAFF;
+        boolean ending = s.step == Step.END || s.step == Step.STAFF;
         body.put("input_timeout", ending ? 1 : 10);
         if (!ending) body.put("repeat_menu", 1);
         return body;

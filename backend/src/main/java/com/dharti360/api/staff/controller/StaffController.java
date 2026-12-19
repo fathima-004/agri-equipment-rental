@@ -1,0 +1,44 @@
+package com.dharti360.api.staff.controller;
+
+import com.dharti360.api.staff.service.StaffService;
+import com.dharti360.api.staff.view.StaffViews.*;
+import org.springframework.http.*;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+import java.util.*;
+
+/** Staff screens. LoginSecurity limits /api/staff/** to the STAFF role. */
+@RestController
+@RequestMapping("/api/staff")
+public class StaffController {
+    private final StaffService staff;
+
+    public StaffController(StaffService staff) { this.staff = staff; }
+
+    /** Units out in the field (closest to finishing first) and the inventory with free counts. */
+    @GetMapping("/home")
+    public StaffHome home() { return staff.home(); }
+
+    @GetMapping("/bookings")
+    public List<BookingRow> bookings() { return staff.bookings(); }
+
+    @PostMapping("/bookings/{id}/handover")
+    public RentalCard handOver(@PathVariable Long id, @RequestBody Handover request) { return staff.handOver(id, request); }
+
+    @PostMapping("/rentals/{id}/return")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void returnUnit(@PathVariable Long id, @RequestBody Return request) { staff.returnUnit(id, request); }
+
+    @GetMapping("/maintenance")
+    public List<MaintenanceRow> maintenance() { return staff.maintenance(); }
+
+    @PostMapping("/maintenance/{id}/done")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void maintenanceDone(@PathVariable Long id) { staff.maintenanceDone(id); }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<Map<String, String>> error(ResponseStatusException error) {
+        return ResponseEntity.status(error.getStatusCode())
+                .body(Map.of("message", error.getReason() == null ? "Request failed." : error.getReason()));
+    }
+}

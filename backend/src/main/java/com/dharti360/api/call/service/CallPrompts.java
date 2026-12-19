@@ -126,8 +126,8 @@ public final class CallPrompts {
     }
 
     public static String complaintSaved(String lang, long number) {
-        return t(lang, "आपकी शिकायत नंबर " + number + " दर्ज हो गई है। हमारे अधिकारी जल्दी आपको वापस कॉल करेंगे। धन्यवाद।",
-                "Your complaint number " + number + " is recorded. Our officer will call you back soon. Thank you.");
+        return t(lang, "आपकी शिकायत नंबर " + number + " दर्ज हो गई है। हमारे अधिकारी आपको वापस कॉल करेंगे। अभी अधिकारी से बात करने के लिए 1 दबाइए, नहीं तो फ़ोन रख दीजिए।",
+                "Your complaint number " + number + " is registered. Our officer will call you back. To talk to the officer now, press 1. Otherwise you can hang up.");
     }
 
     public static String sorry(String lang) {
