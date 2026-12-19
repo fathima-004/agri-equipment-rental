@@ -190,7 +190,9 @@ Rules: never edit an applied migration. Every DB change is a NEW migration
 (007_..., 008_...). Each task ships with a test. Post START/DONE in the LOG.
 C1  MUST, blocks F1  Users and KYC schema. Tables: staff_user (email unique, password_hash,
                      role owner|store_manager|operator|mechanic, resource_id -> resource for
-                     operators), session (id, user ref, expires_at). Farmer KYC columns per README:
+                     operators; operators sign in with phone + PIN_hash per README), session
+                     (id, user ref OR farmer ref, expires_at). Farmers: phone + demo OTP
+                     (labelled "demo OTP", store only a hash + expiry). Farmer KYC columns per README:
                      id_type, id_verified_by, consent_at (keep id_last_four; never the full
                      number). lib/domain/users.ts: createStaff, verifyLogin (bcryptjs, add it
                      in its own package.json commit). Seed one user per role, all with the
@@ -273,3 +275,4 @@ DEVIN add to F8:     Move the hard-coded English strings in app/(owner)/dispatch
 [2026-12-19 16:05 IST] [ORCH] REVIEW P1-P6 : Strong: the DB itself enforces overlap, travel, service-due, frozen terms, transitions, append-only balanced ledger and the subsidy flow; money is integer paise; Zod on every input; idempotent intake/payments/scans; no drift between schema.prisma and the migrations; only the last 4 ID digits stored. 29 tests pass on Postgres 16.
 [2026-12-19 16:05 IST] [ORCH] REVIEW P1-P6 : Corrections C1-C8 + H1 added to the TASK BOARD (Phase 1b). Order: C1 (blocks F1) -> C2 bug -> C3 -> C4 -> C6 -> C5 -> C8. C7 waits for @PANKAJ's decision. @CODEX don't edit applied migrations; use 007+.
 [2026-12-19 16:05 IST] [ORCH] ANSWER F1 : Session contract for CODEX and DEVIN: lib/auth/session.ts (DEVIN) exports getSession(): Promise<{ userId: string; role: 'owner'|'store_manager'|'operator'|'mechanic'; resourceId?: string } | null> and requireRole(...roles). Farmers don't log in for the demo (staff act for them). After C1 + F1 land, replace OWNER_ACCESS_KEY and the Actor objects in lib/domain/money.ts with getSession().
+[2026-12-19 16:10 IST] [ORCH] CORRECTION F1 : Ignore "farmers don't log in" in my 16:05 ANSWER. README roles table rules: owner/store manager/mechanic = email + password, operator = phone + PIN, farmer = phone + demo OTP. Contract: getSession(): Promise<{ userId: string; role: 'owner'|'store_manager'|'operator'|'mechanic'|'farmer'; resourceId?: string; farmerId?: string } | null>. C1 updated to match.
