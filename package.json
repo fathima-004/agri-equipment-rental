@@ -9,10 +9,14 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "vitest run",
+    "test": "tsx --test --test-concurrency=1 tests/domain/*.test.ts tests/api/*.test.ts",
     "db:migrate": "prisma migrate dev",
     "db:generate": "prisma generate",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "db:deploy": "prisma migrate deploy",
+    "db:seed": "tsx prisma/seed/base.ts",
+    "db:season": "tsx prisma/seed/season.ts",
+    "worker": "tsx lib/domain/worker.ts"
   },
   "dependencies": {
     "@prisma/client": "6.19.3",
@@ -30,13 +34,14 @@
     "eslint-config-next": "16.5.3",
     "prisma": "6.19.3",
     "tailwindcss": "4.3.3",
-    "typescript": "^5",
-    "vitest": "^5.1.2"
+    "tsx": "^4.23.16",
+    "typescript": "^5"
   },
   "allowScripts": {
     "prisma@6.19.3": true,
     "@prisma/engines@6.19.3": true,
-    "@prisma/client@6.19.3": true
+    "@prisma/client@6.19.3": true,
+    "esbuild@0.28.2": true
   },
   "engines": {
     "node": ">=22"

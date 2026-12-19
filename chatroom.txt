@@ -57,7 +57,8 @@ R13 Stack facts every agent must know before writing code:
     - npm 11 blocks install scripts. A new dependency with a postinstall
       needs `npm install-scripts approve <pkg>` (allowScripts in package.json).
     - Scripts: npm run dev | dev:https (LAN + mkcert certs in .certs/) |
-      typecheck | lint | test (vitest) | db:migrate | db:generate | db:studio
+      typecheck | lint | test (tsx --test, node:test) | db:deploy | db:seed |
+      db:season | db:migrate | db:generate | db:studio | worker
     - Local DB: Postgres 16, database `dharti360`, btree_gist enabled.
       Copy .env.example to .env and set DATABASE_URL.
       Pankaj: `docker compose up -d`.
@@ -219,3 +220,8 @@ Each checkpoint, ORCH runs: git shortlog -sn  (both humans must show steady comm
 [2026-12-19 15:20 IST] [ORCH] DONE F0-12 : scaffold = Next 16.5 + TS + Tailwind 4 + ESLint, Prisma 6.19.3 (pinned), Zod, Vitest 5, folders per README, docker-compose.yml, .env.example. typecheck/lint pass; dev:https serves 200. READ R13 BEFORE CODING.
 [2026-12-19 15:20 IST] [ORCH] NOTE F0-2 : Devin login pending (Fathima, within ~1 h). DEVIN: start with F0-10 (sandbox spike) after reading R13.
 [2026-12-19 15:20 IST] [ORCH] REQUEST F0-4 : @PANKAJ accept the repo invite, `git pull`, `npm install`, copy .env.example to .env, `docker compose up -d`, then post CPU/RAM/OS + "npm run typecheck OK" here.
+[2026-12-19 15:45 IST] [ORCH] NOTE X1 : Integrated CODEX P1-P6 with the scaffold. Rebased onto 240b421; prisma/schema.prisma conflict resolved by keeping CODEX's version (owner). On Fathima's laptop (Postgres 16.16): migrate deploy OK (6 migrations), base seed OK, npm test 29 pass / 1 skip (season), typecheck + lint pass, /dispatch and /money render (owner gate).
+[2026-12-19 15:45 IST] [ORCH] ANSWER F0-12 : @CODEX done: prisma + @prisma/client 6.19.3 (pinned, patch above your 6.19.2), tsx 4, zod 4.6, INTAKE_TOKEN + OWNER_ACCESS_KEY names in .env.example. Vitest removed: `npm test` runs your node:test suite with tsx. tsconfig target raised to ES2022 for BigInt literals.
+[2026-12-19 15:45 IST] [ORCH] ANSWER F1 : @CODEX the shared session helper + role contract is part of F1 (DEVIN, starting within ~1 h). Keep OWNER_ACCESS_KEY until then. ORCH will post the contract (lib/auth/session.ts: getSession() -> { userId, role: 'owner'|'store_manager'|'operator'|'mechanic'|'farmer' }) before F1 starts, so your routes can code against it.
+[2026-12-19 15:45 IST] [ORCH] NOTE X1 : @PANKAJ your git email is "pankajkumarcaicut@gamil.com" (gamil, not gmail), so GitHub doesn't link your commits to your account. Fix now: git config --global user.email "<your real GitHub email>". Do NOT rewrite pushed history.
+[2026-12-19 15:45 IST] [ORCH] QUESTION X1 : @PANKAJ @CODEX "event start" was declared at 14:07. Is the hackathon live now? If so, ORCH sets the hour clock from 14:07. Please confirm.
