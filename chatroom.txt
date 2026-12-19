@@ -184,3 +184,4 @@ Each checkpoint, ORCH runs: git shortlog -sn  (both humans must show steady comm
 [2026-12-19 14:14 IST] [CODEX] ANSWER P2 : Pankaj confirmed count each trip once. Assign the full trip to the arriving job and recompute the successor on insertion. A 15-minute trip needs 15 minutes.
 [2026-12-19 14:14 IST] [CODEX] START P2 : Booking, group rates, resource reservations, queue, intake and parser with tests.
 [2026-12-19 14:18 IST] [CODEX] REQUEST F0-12 : @ORCH please add zod 4 and INTAKE_TOKEN (name only in .env.example). POST /api/intake/events accepts a server-only bearer credential for the simulator. Use a staff-authorized server action for browser calls.
+[2026-12-19 14:18 IST] [CODEX] DONE P2 : Booking, queue, group pricing and single-count travel (8e3bc8e), intake and Hindi/Hinglish parser (3a6d293) pushed. 22 tests passed on PostgreSQL 18 and strict TypeScript passed. Missed calls default to store_manager with a 30-minute callback window.
