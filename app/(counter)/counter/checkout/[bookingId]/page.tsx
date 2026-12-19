@@ -10,7 +10,7 @@ import { LoadingState } from "@/components/ui/state-views";
 import { getSession, roleHomePath } from "@/lib/auth/session";
 import { now } from "@/lib/clock";
 import { db } from "@/lib/db";
-import { t } from "@/lib/i18n";
+import { formatIST, t } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n/server";
 
 function termAmount(terms: unknown, key: "deposit" | "rate"): string {
@@ -21,8 +21,9 @@ function termAmount(terms: unknown, key: "deposit" | "rate"): string {
   return "0";
 }
 
-async function CheckoutContent({ bookingId }: { bookingId: string }) {
+async function CheckoutContent({ params }: { params: Promise<{ bookingId: string }> }) {
   await connection();
+  const { bookingId } = await params;
   const session = await getSession();
   if (!session) redirect("/login");
   if (session.role !== "store_manager" && session.role !== "owner") {
@@ -56,7 +57,7 @@ async function CheckoutContent({ bookingId }: { bookingId: string }) {
     <AppShell
       session={session}
       locale={locale}
-      seasonTime={seasonDate}
+      seasonTime={seasonDate ? formatIST(seasonDate, locale) : undefined}
       title={t(locale, "counter.checkoutTitle")}
       breadcrumbs={[
         { label: t(locale, "counter.breadcrumb"), href: "/counter" },
@@ -88,21 +89,20 @@ async function CheckoutContent({ bookingId }: { bookingId: string }) {
   );
 }
 
-export default async function CheckoutPage({
+export default function CheckoutPage({
   params,
 }: {
   params: Promise<{ bookingId: string }>;
 }) {
-  const { bookingId } = await params;
   return (
     <Suspense
       fallback={
         <div className="min-h-screen bg-dharti-surface-muted p-6">
-          <LoadingState label="Loading checkout..." />
+          <LoadingState locale="en" label="Loading checkout..." />
         </div>
       }
     >
-      <CheckoutContent bookingId={bookingId} />
+      <CheckoutContent params={params} />
     </Suspense>
   );
 }

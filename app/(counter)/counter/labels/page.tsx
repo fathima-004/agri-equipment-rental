@@ -15,7 +15,7 @@ import { LoadingState } from "@/components/ui/state-views";
 import { getSession, roleHomePath } from "@/lib/auth/session";
 import { now } from "@/lib/clock";
 import { db } from "@/lib/db";
-import { t } from "@/lib/i18n";
+import { formatIST, t } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n/server";
 
 interface QrLabelItem {
@@ -68,7 +68,7 @@ async function LabelsContent() {
     <AppShell
       session={session}
       locale={locale}
-      seasonTime={seasonDate}
+      seasonTime={seasonDate ? formatIST(seasonDate, locale) : undefined}
       title={t(locale, "counter.labelsTitle")}
       breadcrumbs={[
         { label: t(locale, "counter.breadcrumb"), href: "/counter" },
@@ -111,7 +111,7 @@ export default function LabelsPage() {
     <Suspense
       fallback={
         <div className="min-h-screen bg-dharti-surface-muted p-6">
-          <LoadingState label="Generating QR labels..." />
+          <LoadingState locale="en" label="Generating QR labels..." />
         </div>
       }
     >

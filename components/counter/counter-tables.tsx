@@ -8,7 +8,7 @@ import { ArrowRight, Check, SkipForward } from "lucide-react";
 import { resolveWaitlistOfferAction } from "@/app/(counter)/counter/actions";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
-import { StatusBadge } from "@/components/ui/status-badge";
+import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
 import { formatIST, formatRupeesFromPaise, type Locale, t } from "@/lib/i18n";
 
 export interface CheckoutRow {
@@ -33,7 +33,7 @@ export interface ReturnRow {
   assetModel: string;
   dueAtIso: string;
   returnedAtIso: string | null;
-  status: string;
+  status: StatusKind;
 }
 
 export interface OfferRow {

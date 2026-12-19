@@ -18,7 +18,7 @@ import { LoadingState } from "@/components/ui/state-views";
 import { getSession, roleHomePath } from "@/lib/auth/session";
 import { now } from "@/lib/clock";
 import { db } from "@/lib/db";
-import { t } from "@/lib/i18n";
+import { formatIST, t } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n/server";
 
 function depositFromTerms(terms: unknown): string {
@@ -103,7 +103,7 @@ async function CounterContent() {
     assetModel: r.resource.model,
     dueAtIso: r.due_at.toISOString(),
     returnedAtIso: r.received_at?.toISOString() ?? null,
-    status: r.received_at ? "RETURNED" : "ACTIVE",
+    status: r.received_at ? "done" : "active",
   }));
 
   const offerRows: OfferRow[] = openOffers.map((o) => ({
@@ -120,7 +120,7 @@ async function CounterContent() {
     <AppShell
       session={session}
       locale={locale}
-      seasonTime={seasonDate}
+      seasonTime={seasonDate ? formatIST(seasonDate, locale) : undefined}
       title={t(locale, "counter.title")}
       breadcrumbs={[{ label: t(locale, "counter.breadcrumb") }]}
       primaryAction={
@@ -177,7 +177,7 @@ export default function CounterPage() {
     <Suspense
       fallback={
         <div className="min-h-screen bg-dharti-surface-muted p-6">
-          <LoadingState label="Loading counter..." />
+          <LoadingState locale="en" label="Loading counter..." />
         </div>
       }
     >

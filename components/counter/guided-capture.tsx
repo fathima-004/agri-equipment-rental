@@ -542,7 +542,7 @@ export function GuidedCapture({
               {isStepSaved ? t(locale, "counter.retake") : t(locale, "counter.startCamera")}
             </Button>
           ) : recording ? (
-            <Button type="button" variant="danger" onClick={stopRecording}>
+            <Button type="button" variant="destructive" onClick={stopRecording}>
               <Square className="h-4 w-4" aria-hidden="true" />
               {t(locale, "counter.recordStop", { seconds: elapsedSec })}
             </Button>

@@ -101,7 +101,7 @@ export async function verifyFarmerKycAction(input: {
   try {
     const session = await requireRole("store_manager", "owner");
     const parsed = parseWithLocale(kycSchema, input, locale);
-    if (!parsed.ok) {
+    if (!parsed.success) {
       return { ok: false, error: parsed.formError, fieldErrors: parsed.fieldErrors };
     }
     const now = new Date();
@@ -168,7 +168,7 @@ export async function saveStepCaptureAction(formData: FormData): Promise<ActionR
       },
       locale,
     );
-    if (!metaResult.ok) {
+    if (!metaResult.success) {
       return { ok: false, error: metaResult.formError, fieldErrors: metaResult.fieldErrors };
     }
     const meta = metaResult.data;
@@ -289,7 +289,7 @@ export async function completeHandoverAction(input: {
   try {
     await requireRole("store_manager", "owner");
     const parsed = parseWithLocale(handoverSchema, input, locale);
-    if (!parsed.ok) {
+    if (!parsed.success) {
       return { ok: false, error: parsed.formError, fieldErrors: parsed.fieldErrors };
     }
     const rental = await handover(
@@ -319,7 +319,7 @@ export async function receiveToolNowAction(input: {
   try {
     await requireRole("store_manager", "owner");
     const parsed = parseWithLocale(receiveSchema, input, locale);
-    if (!parsed.ok) {
+    if (!parsed.success) {
       return { ok: false, error: parsed.formError, fieldErrors: parsed.fieldErrors };
     }
     const rental = await receive(parsed.data.bookingId, parsed.data.assetId);
@@ -354,7 +354,7 @@ export async function resolveWaitlistOfferAction(input: {
   try {
     await requireRole("store_manager", "owner");
     const parsed = parseWithLocale(offerSchema, input, locale);
-    if (!parsed.ok) {
+    if (!parsed.success) {
       return { ok: false, error: parsed.formError, fieldErrors: parsed.fieldErrors };
     }
     if (parsed.data.decision === "SKIP") {

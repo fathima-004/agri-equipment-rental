@@ -10,11 +10,12 @@ import { LoadingState } from "@/components/ui/state-views";
 import { getSession, roleHomePath } from "@/lib/auth/session";
 import { now } from "@/lib/clock";
 import { db } from "@/lib/db";
-import { t } from "@/lib/i18n";
+import { formatIST, t } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n/server";
 
-async function ReturnContent({ bookingId }: { bookingId: string }) {
+async function ReturnContent({ params }: { params: Promise<{ bookingId: string }> }) {
   await connection();
+  const { bookingId } = await params;
   const session = await getSession();
   if (!session) redirect("/login");
   if (session.role !== "store_manager" && session.role !== "owner") {
@@ -44,7 +45,7 @@ async function ReturnContent({ bookingId }: { bookingId: string }) {
     <AppShell
       session={session}
       locale={locale}
-      seasonTime={seasonDate}
+      seasonTime={seasonDate ? formatIST(seasonDate, locale) : undefined}
       title={t(locale, "counter.returnTitle")}
       breadcrumbs={[
         { label: t(locale, "counter.breadcrumb"), href: "/counter" },
@@ -68,21 +69,20 @@ async function ReturnContent({ bookingId }: { bookingId: string }) {
   );
 }
 
-export default async function ReturnPage({
+export default function ReturnPage({
   params,
 }: {
   params: Promise<{ bookingId: string }>;
 }) {
-  const { bookingId } = await params;
   return (
     <Suspense
       fallback={
         <div className="min-h-screen bg-dharti-surface-muted p-6">
-          <LoadingState label="Loading return..." />
+          <LoadingState locale="en" label="Loading return..." />
         </div>
       }
     >
-      <ReturnContent bookingId={bookingId} />
+      <ReturnContent params={params} />
     </Suspense>
   );
 }
