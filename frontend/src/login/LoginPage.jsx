@@ -8,6 +8,7 @@ import { RoleSignup } from './components/RoleSignup';
 import { RoleHome } from '../views/RoleHome';
 import { StaffApp } from '../staff/StaffApp';
 import { FarmerApp } from '../farmer-portal/FarmerApp';
+import { OperatorApp } from '../operator-portal/OperatorApp';
 import { readFarmerFields } from '../farmer/components/FarmerFields';
 import { readSarpanchFields } from '../sarpanch/SarpanchFields';
 import { readOperatorFields } from '../operator/OperatorFields';
@@ -139,6 +140,10 @@ export default function LoginPage() {
 
   if (account && account.role === 'FARMER') {
     return <FarmerApp account={account} onSignOut={signOut} busy={busy}/>;
+  }
+
+  if (account && account.role === 'OPERATOR') {
+    return <OperatorApp account={account} onSignOut={signOut} busy={busy}/>;
   }
 
   if (account && account.role === 'STAFF') {

@@ -4,7 +4,7 @@ import { useLoad } from '../../shared/useLoad';
 import { ago, when } from '../../shared/format';
 import { Empty, ErrorNote, Loading } from '../../shared/Status';
 
-const SOURCE = { RETURN_CHECK: 'Found at return', SERVICE_DUE: 'Service due', COMPLAINT: 'Farmer complaint' };
+const SOURCE = { RETURN_CHECK: 'Found at return', SERVICE_DUE: 'Service due', COMPLAINT: 'Complaint' };
 
 export function MaintenancePage() {
   const { data, error, reload } = useLoad(staffApi.maintenance);
@@ -35,7 +35,7 @@ export function MaintenancePage() {
           <div className="row-main">
             <strong>{t.machineId} · {t.type}</strong>
             <span>{t.issue}</span>
-            <span className="app-muted small">{SOURCE[t.source]} · {ago(t.reportedAt)}</span>
+            <span className="app-muted small">{t.source === 'COMPLAINT' && t.issue.includes('reported by operator') ? 'Operator report' : SOURCE[t.source]} · {ago(t.reportedAt)}</span>
           </div>
           <span className={'tag ' + (t.priority === 'HIGH' ? 'bad' : t.priority === 'MEDIUM' ? 'warn' : 'muted')}>{t.priority.toLowerCase()}</span>
           <button type="button" className="button secondary" disabled={busy === t.id} onClick={() => fixed(t.id)}>

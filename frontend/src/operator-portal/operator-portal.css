@@ -1,0 +1,32 @@
+.job-card { display:grid; gap:.9rem; padding:1.1rem 1.25rem; margin-bottom:1rem; background:white; border:1px solid var(--line); border-left:4px solid var(--teal); border-radius:12px; }
+.job-head { display:flex; gap:.9rem; align-items:center; }
+.job-head img { width:72px; height:54px; object-fit:contain; background:#f1f6f1; border-radius:8px; }
+.job-head > div { flex:1; min-width:0; }
+.job-head h2 { margin:.1rem 0 0; font-size:1.1rem; }
+.job-time { margin:0; font-weight:750; color:var(--teal); }
+.job-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:1rem; }
+.job-grid h3 { margin:0 0 .35rem; font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
+.job-grid p { margin:.15rem 0; }
+.job-link { font-weight:650; color:var(--teal); font-size:.9rem; }
+.job-specs { margin:0; display:grid; gap:.2rem; font-size:.88rem; }
+.job-specs div { display:flex; gap:.5rem; }
+.job-specs dt { min-width:96px; color:var(--muted); }
+.job-specs dd { margin:0; }
+.job-foot { display:flex; flex-wrap:wrap; gap:.75rem; align-items:center; justify-content:space-between; border-top:1px solid var(--line); padding-top:.8rem; }
+.job-pay { font-weight:750; color:#302932; }
+.section-title.spaced { margin-top:1.75rem; }
+.op-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:1.5rem; align-items:start; }
+.op-grid h2 { font-size:1.05rem; margin:0 0 .75rem; }
+.op-form { display:grid; gap:.8rem; padding:1.25rem; background:white; border:1px solid var(--line); border-radius:12px; }
+.op-form label { display:grid; gap:.35rem; font-weight:600; font-size:.9rem; }
+.op-form label .app-muted { font-weight:400; }
+.op-form .button { justify-self:start; }
+.op-choice { border:0; padding:0; margin:0; display:flex; gap:1.25rem; }
+.op-choice legend { font-weight:600; font-size:.9rem; margin-bottom:.35rem; }
+.op-choice label, .op-form label.op-check { display:flex; gap:.45rem; align-items:center; font-weight:500; }
+.op-hours { display:flex; gap:1rem; }
+.stat-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:.75rem; margin-bottom:1.25rem; }
+.stat { display:grid; gap:.25rem; padding:.9rem 1rem; background:white; border:1px solid var(--line); border-radius:12px; }
+.stat span { font-size:.82rem; color:var(--muted); }
+.stat strong { font-size:1.4rem; font-variant-numeric:tabular-nums; color:#302932; }
+@media (max-width: 760px) { .op-grid { grid-template-columns:1fr; } }
