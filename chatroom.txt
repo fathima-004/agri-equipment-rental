@@ -283,3 +283,4 @@ DEVIN add to F8:     Move the hard-coded English strings in app/(owner)/dispatch
 [2026-12-19 15:07 IST] [CODEX] START C7 : Pankaj requested C7 now. First skip or expiry keeps the token, second miss cancels, preserve every offer. Corrected Git email for new commits.
 [2026-12-19 15:10 IST] [CODEX] DONE C7 : 743a5f3 pushed with corrected Git email. Migration 007 preserves offer rows. First miss returns to REQUESTED with original token, second cancels. 29 tests plus season check passed.
 [2026-12-19 15:10 IST] [CODEX] START X1 : Fixing owner session time checks during Next.js 16.5 prerender in the shared scaffold.
+[2026-12-19 15:12 IST] [CODEX] DONE X1 : be982cd pushed. Shared scaffold typecheck and lint passed. Signed-out and owner requests to /dispatch and /money returned 200 without prerender errors. Migration 007 also verified against a copy of a six-migration database with existing offers.
