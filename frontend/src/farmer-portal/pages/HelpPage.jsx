@@ -18,7 +18,8 @@ export function HelpPage() {
   const [sent, setSent] = useState(false);
   if (!data) return error ? <ErrorNote error={error} onRetry={reload}/> : <Loading/>;
   const [complaints, history] = data;
-  const units = [...new Map(history.map(b => [b.machineId, b])).values()];
+  const booked = [...history.orders.map(o => ({ machineId: o.machineId, type: o.machineType })), ...history.otherBookings];
+  const units = [...new Map(booked.filter(b => b.machineId).map(b => [b.machineId, b])).values()];
 
   async function submit(event) {
     event.preventDefault();
