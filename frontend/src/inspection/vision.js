@@ -113,7 +113,11 @@ export async function sharpestFrame(file) {
   video.muted = true; video.playsInline = true; video.preload = 'auto'; video.src = url;
   try {
     await new Promise((resolve, reject) => { video.onloadeddata = resolve; video.onerror = () => reject(new Error('Could not read that video.')); });
-    const duration = Number.isFinite(video.duration) ? video.duration : 1;
+    if (!Number.isFinite(video.duration)) {
+      // Clips from MediaRecorder carry no length: seeking far past the end makes the browser work it out.
+      await new Promise(resolve => { video.onseeked = resolve; setTimeout(resolve, 3000); video.currentTime = 1e7; });
+    }
+    const duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 3;
     let best = null, bestScore = -1;
     for (let i = 1; i <= 12; i++) {
       await new Promise(resolve => { video.onseeked = resolve; video.currentTime = (duration * i) / 13; });

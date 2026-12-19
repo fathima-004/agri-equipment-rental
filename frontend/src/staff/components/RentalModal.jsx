@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Modal } from '../../shared/Modal';
 import { QrScanner } from './QrScanner';
-import { VideoStep } from './VideoStep';
+import { InspectionStep } from '../../inspection/InspectionStep';
 import { staffApi } from '../api';
 import { duration, rupees, when } from '../../shared/format';
 
@@ -51,7 +51,8 @@ export function RentalModal({ rental, onClose, onReturned }) {
     </div> : <div className="check-flow">
       <p className="app-muted">Check {rental.machineId} in. Both steps are needed.</p>
       <QrScanner expected={rental.machineId} value={qr} onScan={setQr}/>
-      <VideoStep machine={rental.machineId} phase="RETURN" value={videoId} onUploaded={setVideoId}/>
+      <InspectionStep machine={rental.machineId} phase="RETURN" since={rental.startedAt} value={videoId} onUploaded={setVideoId}
+        onDamage={(count, text) => { if (count) { setProblem(true); setIssue(old => old.trim() ? old : text); } }}/>
       <label className="problem-toggle">
         <input type="checkbox" checked={problem} onChange={event => setProblem(event.target.checked)}/>
         Found a problem? It goes to Maintenance and the unit is not rented until fixed.

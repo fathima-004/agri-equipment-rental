@@ -45,3 +45,6 @@
 .box-label { display:block; font-size:.88rem; margin-bottom:.3rem; }
 .box-actions { display:flex; flex-wrap:wrap; gap:.4rem; }
 .compare-note { font-size:.8rem; margin:0; }
+.inspection-step .guided-capture { margin-top:.2rem; }
+.inspection-step .capture-frame { max-height:60vh; }
+.inspection-thumb { width:100%; max-width:360px; border-radius:10px; }

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Modal } from '../../shared/Modal';
 import { QrScanner } from './QrScanner';
-import { VideoStep } from './VideoStep';
+import { InspectionStep } from '../../inspection/InspectionStep';
 import { staffApi } from '../api';
 import { dayLabel, rupees } from '../../shared/format';
 import { CounterPayment } from './CounterPayment';
@@ -49,7 +49,7 @@ export function BookingModal({ booking, onClose, onHandedOver, onPaid }) {
       : <div className="check-flow">
         <p className="app-muted">Farmer is here to collect. Check the machine out.</p>
         <QrScanner expected={booking.machineId} value={qr} onScan={setQr}/>
-        <VideoStep machine={booking.machineId} phase="CHECKOUT" value={videoId} onUploaded={setVideoId}/>
+        <InspectionStep machine={booking.machineId} phase="CHECKOUT" value={videoId} onUploaded={setVideoId}/>
         <label className="hours-field">Rental length
           <select value={hours} onChange={event => setHours(event.target.value)}>
             {[2, 4, 6, 8, 10, 12, 24, 48].map(h => <option key={h} value={h}>{h} hours</option>)}
