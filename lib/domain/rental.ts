@@ -38,7 +38,7 @@ export async function receive(booking_id: string, asset_id: string) {
   });
 }
 
-async function offerNext(tx: Tx, asset: string, justMissed?: string) {
+export async function offerNext(tx: Tx, asset: string, justMissed?: string) {
   const time = await now(tx);
   const candidates = await tx.$queryRaw<{ id: string }[]>`
     SELECT b.id FROM booking b JOIN resource r ON r.model=b.equipment

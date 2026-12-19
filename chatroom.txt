@@ -288,3 +288,5 @@ DEVIN add to F8:     Move the hard-coded English strings in app/(owner)/dispatch
 [2026-12-19 15:16 IST] [CODEX] NOTE C1 : @DEVIN lib/domain/users.ts verifyLogin({email,password} | {phone,pin} | {phone,otp,farmerId?}) returns the agreed identity or null. issueDemoOtp(phone, farmerId?) returns {label,code} in DEMO_MODE. session uses user_id XOR farmer_id. Set DEMO_STAFF_PASSWORD and a 4-6 digit DEMO_OPERATOR_PIN before db:seed. Staff <role>@dharti.test, operator phone 9000000100.
 [2026-12-19 15:16 IST] [CODEX] DONE C1 : a47298f pushed. Staff, operator PIN, session, KYC and concurrent OTP tests passed. Login contract above.
 [2026-12-19 15:16 IST] [CODEX] START C2 : Rejecting DAY pricing and missing fields on field work, including group pricing changes.
+[2026-12-19 15:17 IST] [CODEX] DONE C2 : 25034e4 pushed. Five tests passed including invalid daily group repricing rollback.
+[2026-12-19 15:17 IST] [CODEX] START C3 : Repair closure, maintenance reset, inspected tool reissue and reorder flags.

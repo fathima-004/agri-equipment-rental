@@ -6,6 +6,7 @@ import { requestBooking, confirmBooking } from "../../lib/domain/booking";
 import { moveBooking, rainDay } from "../../lib/domain/dispatch";
 import { startJob, finishJob } from "../../lib/domain/job";
 import { day } from "../../lib/domain/billing";
+import { closeRepair, completeService } from "../../lib/domain/maintenance";
 
 after(() => db.$disconnect());
 async function harvest(start: Date, machine: string, operator: string) {
@@ -30,7 +31,10 @@ test("rain day keeps order and conflicting moves leave the old slot intact", asy
 test("service block, breakdown, remaining acres and one split bill", async () => {
   const start = await now();
   const row = await harvest(start, "harvester-1", "operator-5");
-  await assert.rejects(startJob(row.id, "harvester-1", "operator-5", 1500, "photo", "too-late"), /service_due/);
+  await db.resource.update({ where: { id: "harvester-1" }, data: { next_service_at: 1240 } });
+  await assert.rejects(startJob(row.id, "harvester-1", "operator-5", 1240, "photo", "too-late"), /service_due/);
+  const serviced = await completeService("harvester-1", 250);
+  assert.equal(serviced.next_service_at?.toNumber(), 1490);
   const first = await startJob(row.id, "harvester-1", "operator-5", 1240, "photo", "first");
   await finishJob(first.id, { end: 1241, acres: 3, photo: "belt", partial: true, location: "Sanwer", confirmed: true });
   assert.equal((await db.repair_order.findUniqueOrThrow({ where: { job_id: first.id } })).remaining_acres.toNumber(), 2);
@@ -41,4 +45,7 @@ test("service block, breakdown, remaining acres and one split bill", async () =>
   const lines = await db.invoice_line.findMany({ where: { booking_id: row.id }, orderBy: { amount: "desc" } });
   assert.deepEqual(lines.map(line => line.amount), [600000n, 400000n]);
   assert.equal(await db.booking.count({ where: { harvest_id: row.id } }), 1);
+  assert.equal((await completeService("harvester-1", 250)).quarantined, true);
+  assert.ok((await closeRepair(first.id)).closed_at);
+  assert.equal((await db.resource.findUniqueOrThrow({ where: { id: "harvester-1" } })).quarantined, false);
 });

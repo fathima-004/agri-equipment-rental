@@ -7,6 +7,7 @@ import { requestBooking, confirmBooking } from "../../lib/domain/booking";
 import { handover, receive, settle, expireOffers, resolveOffer } from "../../lib/domain/rental";
 import { startJob, finishJob } from "../../lib/domain/job";
 import { day, lastFour, refundAmount, toolDays } from "../../lib/domain/billing";
+import { returnToolToService } from "../../lib/domain/maintenance";
 
 const setTime = (season_time: Date) => db.app_clock.update({ where: { id: 1 }, data: { season_time } });
 after(() => db.$disconnect());
@@ -71,6 +72,10 @@ test("duplicate scans, late return, deposit liability and offer expiry", async (
   await resolveOffer(second.id, at(9), accepted.id);
   assert.deepEqual(await position(second.id), { state: "CONFIRMED", token: second.token });
   assert.deepEqual((await history(second.id)).map(row => row.status), ["SKIPPED", "ACCEPTED"]);
+  const waiting = await request();
+  const offer = await returnToolToService("sprayer-1");
+  assert.equal(offer?.booking_id, waiting.id);
+  await assert.rejects(returnToolToService("sprayer-1"), /quarantined_tool_required/);
   await setTime(start);
 });
 
