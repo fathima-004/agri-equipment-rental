@@ -40,7 +40,8 @@ export function FleetTable({ rows, locale }: { rows: FleetRow[]; locale: Locale 
       header: t(locale, "home.colService"),
     },
     {
-      accessorKey: "status",
+      id: "status",
+      accessorFn: (row) => t(locale, `status.${row.status}`),
       header: t(locale, "home.colStatus"),
       cell: ({ row }) => <StatusBadge status={row.original.status} locale={locale} />,
     },
