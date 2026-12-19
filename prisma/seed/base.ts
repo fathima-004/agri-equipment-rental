@@ -1,4 +1,5 @@
 import { db } from "../../lib/db";
+import { createStaff } from "../../lib/domain/users";
 
 const villages = ["Depot", "Rampur", "Sanwer", "Depalpur", "Mhow"];
 const fleet = [
@@ -55,6 +56,19 @@ async function seed() {
       skipDuplicates: true,
     });
   });
+  const password = process.env.DEMO_STAFF_PASSWORD;
+  if (!password) return;
+  const pin = process.env.DEMO_OPERATOR_PIN;
+  if (!pin || !/^\d{4,6}$/.test(pin)) throw new Error("demo_pin_required");
+  for (const role of ["owner", "store_manager", "mechanic", "operator"] as const) {
+    const email = role + "@dharti.test";
+    if (await db.staff_user.findUnique({ where: { email } })) continue;
+    if (role === "operator") {
+      await createStaff({ role, email, password, phone: "9000000100", pin, resourceId: "operator-1" });
+    } else {
+      await createStaff({ role, email, password });
+    }
+  }
 }
 
 seed().finally(() => db.$disconnect());
