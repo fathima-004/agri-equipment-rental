@@ -18,7 +18,7 @@ import java.util.Map;
 
 /**
  * Exotel webhooks. Exotel does not sign requests, so every URL carries a private key:
- * /api/call/exotel/{key}/gather, /step, /recorded, /missed and /audio/{clip}.wav. Set DHARTI_CALL_KEY.
+ * /api/call/exotel/{key}/gather, /step, /recorded, /missed and /audio/{clip}.mp3. Set DHARTI_CALL_KEY.
  * Exotel's docs say GET with query parameters; the new Flow Builder says POST. Both are accepted
  * (query string, form body or JSON body).
  */
@@ -141,11 +141,12 @@ public class ExotelCallController {
         return Map.of("audio_url", base(request) + "/api/call/exotel/" + key + "/audio/" + agent.recordGreetingClip());
     }
 
-    @GetMapping("/audio/{clip}")
-    public ResponseEntity<byte[]> audio(@PathVariable String key, @PathVariable String clip) {
+    @RequestMapping(value = "/audio/{clip}", method = {RequestMethod.GET, RequestMethod.HEAD})
+    public ResponseEntity<byte[]> audio(@PathVariable String key, @PathVariable String clip, HttpServletRequest request) {
         check(key);
+        log.info("Exotel {} audio {} from {}", request.getMethod(), clip, request.getHeader("User-Agent"));
         return speech.read(clip)
-                .map(bytes -> ResponseEntity.ok().contentType(MediaType.parseMediaType("audio/wav")).body(bytes))
+                .map(bytes -> ResponseEntity.ok().contentType(MediaType.parseMediaType(clip.endsWith(".mp3") ? "audio/mpeg" : "audio/wav")).body(bytes))
                 .orElse(ResponseEntity.notFound().build());
     }
 }

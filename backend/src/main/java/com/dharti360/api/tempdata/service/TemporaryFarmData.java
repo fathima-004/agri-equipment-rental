@@ -5,6 +5,8 @@ import com.dharti360.api.tempdata.model.*;
 import com.dharti360.api.tempdata.repository.*;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -17,11 +19,14 @@ public class TemporaryFarmData implements FarmData {
     private final TempFarmerRepository farmers;
     private final TempMachineRepository machines;
     private final TempBookingRepository bookings;
+    private final TransactionTemplate tx;
 
-    public TemporaryFarmData(TempFarmerRepository farmers, TempMachineRepository machines, TempBookingRepository bookings) {
+    public TemporaryFarmData(TempFarmerRepository farmers, TempMachineRepository machines, TempBookingRepository bookings,
+                             PlatformTransactionManager txManager) {
         this.farmers = farmers;
         this.machines = machines;
         this.bookings = bookings;
+        this.tx = new TransactionTemplate(txManager);
     }
 
     @Override
@@ -37,42 +42,58 @@ public class TemporaryFarmData implements FarmData {
         return bookings.findFirstByFarmerIdOrderByCreatedAtDesc(farmerId).map(this::view);
     }
 
+    /** A booking row is one day; a phone rental is a run of days on the same unit, so report the whole run. */
     private Booking view(TempBooking b) {
         String type = machines.findById(b.getMachineId()).map(TempMachine::getType).orElse("Machine");
-        return new Booking(b.getId(), type, b.getMachineId(), b.getDay(), b.getStatus());
+        Map<LocalDate, TempBooking> run = bookings.findByDayBetweenAndStatusNot(b.getDay().minusDays(MAX_DAYS), b.getDay().plusDays(MAX_DAYS), "CANCELLED")
+                .stream().filter(o -> o.getMachineId().equals(b.getMachineId()) && Objects.equals(o.getFarmerId(), b.getFarmerId()))
+                .collect(Collectors.toMap(TempBooking::getDay, o -> o, (x, y) -> x));
+        LocalDate first = b.getDay();
+        LocalDate last = b.getDay();
+        while (run.containsKey(first.minusDays(1))) first = first.minusDays(1);
+        while (run.containsKey(last.plusDays(1))) last = last.plusDays(1);
+        TempBooking head = run.getOrDefault(first, b);
+        return new Booking(head.getId(), type, b.getMachineId(), first, last, head.getStatus());
     }
 
-    /** Units of this type that are free, per day, between from and to. */
-    private Map<LocalDate, List<String>> freeUnits(String type, LocalDate from, LocalDate to) {
-        List<String> units = machines.findByTypeOrderById(type).stream().map(TempMachine::getId).toList();
-        Map<LocalDate, Set<String>> taken = bookings.findByDayBetweenAndStatusNot(from, to, "CANCELLED").stream()
-                .collect(Collectors.groupingBy(TempBooking::getDay, Collectors.mapping(TempBooking::getMachineId, Collectors.toSet())));
-        Map<LocalDate, List<String>> free = new TreeMap<>();
-        for (LocalDate d = from; !d.isAfter(to); d = d.plusDays(1)) {
-            Set<String> busy = taken.getOrDefault(d, Set.of());
-            free.put(d, units.stream().filter(u -> !busy.contains(u)).toList());
+    static final int MAX_DAYS = 30;
+
+    /** Units of this type free on every day from..to, in fleet order. */
+    private List<String> unitsFreeFor(String type, LocalDate from, LocalDate to) {
+        Set<String> busy = bookings.findByDayBetweenAndStatusNot(from, to, "CANCELLED").stream()
+                .map(TempBooking::getMachineId).collect(Collectors.toSet());
+        return machines.findByTypeOrderById(type).stream().map(TempMachine::getId).filter(u -> !busy.contains(u)).toList();
+    }
+
+    @Override
+    public boolean isFree(String machineType, LocalDate from, LocalDate to) {
+        return !unitsFreeFor(machineType, from, to).isEmpty();
+    }
+
+    @Override
+    public Optional<LocalDate> earliestFree(String machineType, LocalDate windowFrom, LocalDate windowTo, int days) {
+        for (LocalDate d = windowFrom; !d.isAfter(windowTo); d = d.plusDays(1)) {
+            if (isFree(machineType, d, d.plusDays(days - 1L))) return Optional.of(d);
         }
-        return free;
+        return Optional.empty();
     }
 
     @Override
-    public boolean isFree(String machineType, LocalDate day) {
-        return !freeUnits(machineType, day, day).get(day).isEmpty();
-    }
-
-    @Override
-    public Optional<LocalDate> earliestFree(String machineType, LocalDate from, LocalDate to) {
-        return freeUnits(machineType, from, to).entrySet().stream()
-                .filter(e -> !e.getValue().isEmpty()).map(Map.Entry::getKey).findFirst();
-    }
-
-    @Override
-    public Optional<Booking> book(String farmerId, String machineType, LocalDate day, String source) {
-        for (String unit : freeUnits(machineType, day, day).get(day)) {
+    public Optional<Booking> book(String farmerId, String machineType, LocalDate from, LocalDate to, String source) {
+        for (String unit : unitsFreeFor(machineType, from, to)) {
             try {
-                return Optional.of(view(bookings.saveAndFlush(new TempBooking(farmerId, unit, day, "BOOKED", source))));
+                // One transaction per unit: every day is saved or none is.
+                TempBooking first = tx.execute(status -> {
+                    TempBooking head = null;
+                    for (LocalDate d = from; !d.isAfter(to); d = d.plusDays(1)) {
+                        TempBooking row = bookings.saveAndFlush(new TempBooking(farmerId, unit, d, "BOOKED", source));
+                        if (head == null) head = row;
+                    }
+                    return head;
+                });
+                return Optional.of(view(first));
             } catch (DataIntegrityViolationException taken) {
-                // Someone booked this unit a moment ago; try the next one.
+                // Someone booked one of these days on this unit a moment ago; try the next unit.
             }
         }
         return Optional.empty();

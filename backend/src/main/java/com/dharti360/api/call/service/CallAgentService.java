@@ -9,6 +9,7 @@ import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import java.time.*;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -23,7 +24,7 @@ public class CallAgentService {
     private static final Logger log = LoggerFactory.getLogger(CallAgentService.class);
     private static final ZoneId IST = ZoneId.of("Asia/Kolkata");
 
-    enum Step { LANG, ID, CONFIRM, MENU, MACHINE, DATE, DATE2, MONTH, OFFER, STATUS, CTYPE, RECORD, STAFF, END }
+    enum Step { LANG, ID, CONFIRM, MENU, MACHINE, DATE, DATE_END, MONTH, OFFER, STATUS, CTYPE, RECORD, STAFF, END }
 
     static final class CallState {
         String lang = "hi";
@@ -33,7 +34,9 @@ public class CallAgentService {
         int idTries;
         int errors;
         String machine;
-        LocalDate offer;
+        LocalDate from;
+        LocalDate to;
+        int dateTries;
         String complaint;
         Instant touched = Instant.now();
     }
@@ -63,6 +66,9 @@ public class CallAgentService {
                         CallPrompts.askComplaint(lang), CallPrompts.noBooking(lang), CallPrompts.sorry(lang), CallPrompts.bye(lang))) {
                     clips.add(new String[] {lang, text});
                 }
+                for (String type : data.machineTypes()) {
+                    clips.add(new String[] {lang, CallPrompts.askDate(lang, CallPrompts.machine(lang, type))});
+                }
             }
             long failed = clips.stream().filter(c -> {
                 try { speech.speak(c[0], c[1]); return false; } catch (RuntimeException e) { return true; }
@@ -88,7 +94,9 @@ public class CallAgentService {
         s.step = step;
         s.prompt = prompt;
         log.info("Call {} [{}]: {}", Integer.toHexString(s.hashCode()), step, prompt);
-        try { speech.speak(s.lang, prompt); } catch (RuntimeException ignored) { /* gather falls back to text */ }
+        // Exotel gives the Passthru 5 s and the Gather URL another 5 s: wait at most 3.8 s in each,
+        // so a new clip has about 7.6 s to be made and neither request times out (a slow Passthru goes to staff).
+        speech.speakWithin(s.lang, prompt, 3800);
     }
 
     /** Wrong key: say the same thing again, twice at most, then end politely. */
@@ -105,34 +113,50 @@ public class CallAgentService {
 
     private String machineName(CallState s) { return CallPrompts.machine(s.lang, s.machine); }
 
-    /** The day of the month the caller typed: this month if still ahead, otherwise next month. */
-    static Optional<LocalDate> dayOfMonth(String digits, LocalDate today) {
-        if (!digits.matches("\\d{1,2}")) return Optional.empty();
-        int d = Integer.parseInt(digits);
-        for (YearMonth ym = YearMonth.from(today); ym.isBefore(YearMonth.from(today).plusMonths(2)); ym = ym.plusMonths(1)) {
-            if (ym.isValidDay(d) && !ym.atDay(d).isBefore(today)) return Optional.of(ym.atDay(d));
+    static final int MAX_DAYS = 30;
+
+    /** Day and month typed together (DDMM, e.g. 2512): the next such date on or after notBefore, within a year. */
+    public static Optional<LocalDate> dayMonth(String digits, LocalDate notBefore) {
+        if (!digits.matches("\\d{4}")) return Optional.empty();
+        int d = Integer.parseInt(digits.substring(0, 2));
+        int m = Integer.parseInt(digits.substring(2));
+        for (int year = notBefore.getYear(); year <= notBefore.getYear() + 1; year++) {
+            if (m < 1 || m > 12 || !YearMonth.of(year, m).isValidDay(d)) return Optional.empty();
+            LocalDate date = LocalDate.of(year, m, d);
+            if (!date.isBefore(notBefore)) return Optional.of(date);
         }
         return Optional.empty();
     }
 
-    private void tryDate(String sid, String phone, CallState s, String digits, Step ifFull) {
-        LocalDate today = LocalDate.now(IST);
-        Optional<LocalDate> day = dayOfMonth(digits, today);
-        if (day.isEmpty()) { again(s, CallPrompts.badDate(s.lang)); return; }
-        if (data.isFree(s.machine, day.get())) { book(sid, phone, s, day.get()); return; }
+    private void startDate(CallState s, String digits) {
+        Optional<LocalDate> from = dayMonth(digits, LocalDate.now(IST));
+        if (from.isEmpty()) { again(s, CallPrompts.badDate(s.lang)); return; }
+        s.from = from.get();
         s.errors = 0;
-        if (ifFull == Step.DATE2) go(s, Step.DATE2, CallPrompts.fullTryAgain(s.lang, machineName(s), day.get()));
-        else go(s, Step.MONTH, CallPrompts.askMonth(s.lang, machineName(s), day.get()));
+        go(s, Step.DATE_END, CallPrompts.askEndDate(s.lang, machineName(s), s.from));
     }
 
-    private void book(String sid, String phone, CallState s, LocalDate day) {
-        Optional<FarmData.Booking> booking = data.book(s.farmer.id(), s.machine, day, "CALL");
+    private void endDate(String sid, String phone, CallState s, String digits) {
+        Optional<LocalDate> to = dayMonth(digits, s.from);
+        if (to.isEmpty() || to.get().isAfter(s.from.plusDays(MAX_DAYS - 1L))) {
+            again(s, CallPrompts.badEndDate(s.lang, s.from));
+            return;
+        }
+        s.to = to.get();
+        s.errors = 0;
+        if (data.isFree(s.machine, s.from, s.to)) { book(sid, phone, s); return; }
+        if (s.dateTries++ == 0) go(s, Step.DATE, CallPrompts.fullTryAgain(s.lang, machineName(s), s.from, s.to));
+        else go(s, Step.MONTH, CallPrompts.askMonth(s.lang, machineName(s), s.from, s.to));
+    }
+
+    private void book(String sid, String phone, CallState s) {
+        Optional<FarmData.Booking> booking = data.book(s.farmer.id(), s.machine, s.from, s.to, "CALL");
         if (booking.isPresent()) {
             var b = booking.get();
-            go(s, Step.END, CallPrompts.booked(s.lang, machineName(s), b.unit(), b.day(), b.number()));
+            go(s, Step.END, CallPrompts.booked(s.lang, machineName(s), b.unit(), b.day(), b.lastDay(), b.number()));
         } else {
             callback(phone, s, "NO_DATE_FOUND", null, "nodate:" + sid);
-            go(s, Step.END, CallPrompts.noneInMonth(s.lang, machineName(s), day.getMonthValue()));
+            go(s, Step.END, CallPrompts.noneInMonth(s.lang, machineName(s), s.from.getMonthValue()));
         }
     }
 
@@ -176,7 +200,7 @@ public class CallAgentService {
                             else {
                                 var b = last.get();
                                 go(s, Step.STATUS, CallPrompts.status(s.lang, CallPrompts.machine(s.lang, b.machineType()),
-                                        b.unit(), b.day(), b.number(), b.status()));
+                                        b.unit(), b.day(), b.lastDay(), b.number(), b.status()));
                             }
                         }
                         case 3 -> { s.errors = 0; go(s, Step.CTYPE, CallPrompts.askComplaint(s.lang)); }
@@ -188,10 +212,11 @@ public class CallAgentService {
                     if (m == 0) { again(s, CallPrompts.askMachine(s.lang)); break; }
                     s.machine = data.machineTypes().get(m - 1);
                     s.errors = 0;
+                    s.dateTries = 0;
                     go(s, Step.DATE, CallPrompts.askDate(s.lang, machineName(s)));
                 }
-                case DATE -> tryDate(sid, phone, s, digits, Step.DATE2);
-                case DATE2 -> tryDate(sid, phone, s, digits, Step.MONTH);
+                case DATE -> startDate(s, digits);
+                case DATE_END -> endDate(sid, phone, s, digits);
                 case MONTH -> {
                     int m = digits.matches("\\d{1,2}") ? Integer.parseInt(digits) : 0;
                     if (m < 1 || m > 12) {
@@ -202,20 +227,22 @@ public class CallAgentService {
                     YearMonth ym = YearMonth.of(today.getYear(), m);
                     if (ym.isBefore(YearMonth.from(today))) ym = ym.plusYears(1);
                     LocalDate from = ym.atDay(1).isBefore(today) ? today : ym.atDay(1);
-                    Optional<LocalDate> best = data.earliestFree(s.machine, from, ym.atEndOfMonth());
+                    int days = (int) ChronoUnit.DAYS.between(s.from, s.to) + 1;
+                    Optional<LocalDate> best = data.earliestFree(s.machine, from, ym.atEndOfMonth(), days);
                     if (best.isPresent()) {
-                        s.offer = best.get();
+                        s.from = best.get();
+                        s.to = s.from.plusDays(days - 1L);
                         s.errors = 0;
-                        go(s, Step.OFFER, CallPrompts.offer(s.lang, machineName(s), s.offer));
+                        go(s, Step.OFFER, CallPrompts.offer(s.lang, machineName(s), s.from, s.to));
                     } else {
                         callback(phone, s, "NO_DATE_FOUND", null, "nodate:" + sid);
                         go(s, Step.END, CallPrompts.noneInMonth(s.lang, machineName(s), m));
                     }
                 }
                 case OFFER -> {
-                    if ("1".equals(digits)) book(sid, phone, s, s.offer);
+                    if ("1".equals(digits)) book(sid, phone, s);
                     else if ("2".equals(digits)) s.step = Step.STAFF;
-                    else again(s, CallPrompts.offer(s.lang, machineName(s), s.offer));
+                    else again(s, CallPrompts.offer(s.lang, machineName(s), s.from, s.to));
                 }
                 case STATUS -> {
                     if ("1".equals(digits)) s.step = Step.STAFF;
@@ -272,8 +299,10 @@ public class CallAgentService {
         body.put("gather_prompt", prompt(audioBase, lang, s.step == Step.STAFF ? CallPrompts.sorry(lang) : s.prompt));
         switch (s.step) {
             case ID -> { body.put("max_input_digits", 6); body.put("finish_on_key", "#"); }
-            case DATE, DATE2, MONTH -> { body.put("max_input_digits", 2); body.put("finish_on_key", "#"); }
-            default -> { body.put("max_input_digits", 1); body.put("finish_on_key", ""); }
+            case DATE, DATE_END -> { body.put("max_input_digits", 4); body.put("finish_on_key", "#"); }
+            case MONTH -> { body.put("max_input_digits", 2); body.put("finish_on_key", "#"); }
+            // Exotel's new Flow Builder rejects an empty finish_on_key; one digit ends the input anyway.
+            default -> { body.put("max_input_digits", 1); body.put("finish_on_key", "#"); }
         }
         boolean ending = s.step == Step.END || s.step == Step.STAFF;
         body.put("input_timeout", ending ? 1 : 10);
@@ -281,12 +310,17 @@ public class CallAgentService {
         return body;
     }
 
+    /** DHARTI_CALL_VOICE=text makes Exotel read the prompts with its own voice instead of our clips. */
+    private final boolean exotelVoice = "text".equalsIgnoreCase(System.getenv("DHARTI_CALL_VOICE"));
+
     private Map<String, Object> prompt(String audioBase, String lang, String text) {
-        try {
-            return Map.of("audio_url", audioBase + "/" + speech.speak(lang, text));
-        } catch (RuntimeException e) {
-            return Map.of("text", text);
+        if (exotelVoice) {
+            return Map.of("text", CallPrompts.WELCOME.equals(text)
+                    ? "Welcome to Dharti Agri Rentals. For Hindi, press 1. For English, press 2." : text);
         }
+        return speech.speakWithin(lang, text, 3800)
+                .<Map<String, Object>>map(clip -> Map.of("audio_url", audioBase + "/" + clip))
+                .orElseGet(() -> Map.of("text", text));
     }
 
     /** The bilingual clip for the Exotel Voicemail box greeting. */

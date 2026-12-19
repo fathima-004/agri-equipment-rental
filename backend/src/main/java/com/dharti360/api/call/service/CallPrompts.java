@@ -68,42 +68,60 @@ public final class CallPrompts {
                 "Which machine do you need? Tractor, press 1. Seed drill, press 2. Harvester, press 3. Straw reaper, press 4.");
     }
 
+    /** "25 दिसंबर" or "25 से 27 दिसंबर तक" style range. */
+    public static String range(String lang, LocalDate from, LocalDate to) {
+        if (from.equals(to)) return t(lang, date(lang, from) + " को", "on " + date(lang, from));
+        return t(lang, date(lang, from) + " से " + date(lang, to) + " तक", "from " + date(lang, from) + " to " + date(lang, to));
+    }
+
     public static String askDate(String lang, String machine) {
-        return t(lang, machine + " किस तारीख को चाहिए? महीने की तारीख दबाइए, जैसे पच्चीस के लिए 2 5, फिर हैश दबाइए।",
-                "On which date do you need the " + machine + "? Type the day of the month, for example 2 5 for the 25th, then press hash.");
+        return t(lang, machine + " किस तारीख से चाहिए? तारीख और महीना एक साथ दबाइए, जैसे 25 दिसंबर के लिए 2 5 1 2, फिर हैश दबाइए।",
+                "From which date do you need the " + machine + "? Type the day and the month together, for example 2 5 1 2 for 25 December, then press hash.");
+    }
+
+    public static String askEndDate(String lang, String machine, LocalDate from) {
+        return t(lang, date(lang, from) + " से। " + machine + " किस तारीख तक चाहिए? उसी तरह तारीख और महीना दबाइए, फिर हैश। सिर्फ़ एक दिन के लिए वही तारीख दबाइए।",
+                "From " + date(lang, from) + ". Until which date do you need the " + machine + "? Type the day and month the same way, then press hash. For one day only, type the same date.");
     }
 
     public static String badDate(String lang) {
-        return t(lang, "यह तारीख सही नहीं है। कृपया महीने की तारीख दबाइए, फिर हैश।",
-                "That date is not valid. Please type the day of the month, then press hash.");
+        return t(lang, "यह तारीख सही नहीं है। तारीख और महीना एक साथ दबाइए, जैसे 2 5 1 2, फिर हैश।",
+                "That date is not valid. Type the day and the month together, for example 2 5 1 2, then press hash.");
     }
 
-    public static String fullTryAgain(String lang, String machine, LocalDate d) {
-        return t(lang, date(lang, d) + " को सभी " + machine + " बुक हैं। कृपया कोई और तारीख दबाइए, फिर हैश।",
-                "All " + machine + "s are booked on " + date(lang, d) + ". Please type another date, then press hash.");
+    public static String badEndDate(String lang, LocalDate from) {
+        return t(lang, "आखिरी तारीख " + date(lang, from) + " या उसके बाद की होनी चाहिए, और ज़्यादा से ज़्यादा 30 दिन। फिर से दबाइए।",
+                "The last date must be on or after " + date(lang, from) + ", and at most 30 days. Please type it again.");
     }
 
-    public static String askMonth(String lang, String machine, LocalDate d) {
-        return t(lang, date(lang, d) + " को भी " + machine + " खाली नहीं है। आपको किस महीने में चाहिए? महीने का नंबर दबाइए, जैसे दिसंबर के लिए 1 2, फिर हैश।",
-                machine + " is not free on " + date(lang, d) + " either. In which month do you need it? Type the month number, for example 1 2 for December, then press hash.");
+    public static String fullTryAgain(String lang, String machine, LocalDate from, LocalDate to) {
+        return t(lang, range(lang, from, to) + " कोई " + machine + " खाली नहीं है। किस दूसरी तारीख से चाहिए? तारीख और महीना दबाइए, फिर हैश।",
+                "No " + machine + " is free " + range(lang, from, to) + ". From which other date do you need it? Type the day and month, then press hash.");
     }
 
-    public static String offer(String lang, String machine, LocalDate d) {
-        return t(lang, "आपको सबसे जल्दी " + date(lang, d) + " को " + machine + " मिल सकता है। इसे बुक करने के लिए 1 दबाइए। स्टाफ से बात करने के लिए 2 दबाइए।",
-                "The earliest date you can get a " + machine + " is " + date(lang, d) + ". Press 1 to book it. Press 2 to talk to our staff.");
+    public static String askMonth(String lang, String machine, LocalDate from, LocalDate to) {
+        return t(lang, range(lang, from, to) + " भी " + machine + " खाली नहीं है। आपको किस महीने में चाहिए? महीने का नंबर दबाइए, जैसे दिसंबर के लिए 1 2, फिर हैश।",
+                machine + " is not free " + range(lang, from, to) + " either. In which month do you need it? Type the month number, for example 1 2 for December, then press hash.");
+    }
+
+    public static String offer(String lang, String machine, LocalDate from, LocalDate to) {
+        return t(lang, "आपको सबसे जल्दी " + range(lang, from, to) + " " + machine + " मिल सकता है। इसे बुक करने के लिए 1 दबाइए। स्टाफ से बात करने के लिए 2 दबाइए।",
+                "The earliest you can get a " + machine + " is " + range(lang, from, to) + ". Press 1 to book it. Press 2 to talk to our staff.");
     }
 
     public static String noneInMonth(String lang, String machine, int m) {
-        return t(lang, month(lang, m) + " में कोई " + machine + " खाली नहीं है। हमारे अधिकारी जल्दी आपको कॉल करके दूसरी तारीख बताएँगे। धन्यवाद।",
-                "No " + machine + " is free in " + month(lang, m) + ". Our officer will call you soon with another date. Thank you.");
+        return t(lang, month(lang, m) + " में इतने दिनों के लिए कोई " + machine + " खाली नहीं है। हमारे अधिकारी जल्दी आपको कॉल करके दूसरी तारीख बताएँगे। धन्यवाद।",
+                "No " + machine + " is free for those days in " + month(lang, m) + ". Our officer will call you soon with another date. Thank you.");
     }
 
-    public static String booked(String lang, String machine, String unit, LocalDate d, long number) {
-        return t(lang, "आपकी बुकिंग हो गई। " + machine + ", " + date(lang, d) + " को। मशीन नंबर " + unit + "। आपका बुकिंग नंबर " + number + " है। धन्यवाद।",
-                "Your booking is done. " + machine + ", on " + date(lang, d) + ". Machine number " + unit + ". Your booking number is " + number + ". Thank you.");
+    public static String booked(String lang, String machine, String unit, LocalDate from, LocalDate to, long number) {
+        return t(lang, "आपकी बुकिंग हो गई। " + machine + ", " + range(lang, from, to) + "। मशीन नंबर " + unit + "। आपका बुकिंग नंबर " + number + " है। "
+                        + "भुगतान की पूरी जानकारी धरती ऐप में मिलेगी, और भुगतान भी वहीं से कीजिए। ऑपरेटर तय होते ही भुगतान की याद दिलाने के लिए आपके फ़ोन पर SMS आएगा। धन्यवाद।",
+                "Your booking is done. " + machine + ", " + range(lang, from, to) + ". Machine number " + unit + ". Your booking number is " + number + ". "
+                        + "The payment details will be in the Dharti app, please pay there. Once an operator is assigned, you will get an SMS reminder to pay. Thank you.");
     }
 
-    public static String status(String lang, String machine, String unit, LocalDate d, long number, String status) {
+    public static String status(String lang, String machine, String unit, LocalDate d, LocalDate last, long number, String status) {
         String state = switch (status) {
             case "CONFIRMED" -> t(lang, "पक्की है", "confirmed");
             case "ON_THE_WAY" -> t(lang, "मशीन रास्ते में है", "on the way");
@@ -111,8 +129,8 @@ public final class CallPrompts {
             case "CANCELLED" -> t(lang, "रद्द हो गई है", "cancelled");
             default -> t(lang, "दर्ज है, स्टाफ पुष्टि करेगा", "booked, waiting for staff to confirm");
         };
-        return t(lang, "आपकी आखिरी बुकिंग, नंबर " + number + ", " + machine + " " + unit + ", " + date(lang, d) + " के लिए, अभी " + state + "। स्टाफ से बात करने के लिए 1 दबाइए। बाकी के लिए फ़ोन रख दीजिए।",
-                "Your last booking, number " + number + ", " + machine + " " + unit + ", for " + date(lang, d) + ", is " + state + ". To talk to our staff, press 1. Otherwise you can hang up.");
+        return t(lang, "आपकी आखिरी बुकिंग, नंबर " + number + ", " + machine + " " + unit + ", " + range(lang, d, last) + ", अभी " + state + "। स्टाफ से बात करने के लिए 1 दबाइए। बाकी के लिए फ़ोन रख दीजिए।",
+                "Your last booking, number " + number + ", " + machine + " " + unit + ", " + range(lang, d, last) + ", is " + state + ". To talk to our staff, press 1. Otherwise you can hang up.");
     }
 
     public static String noBooking(String lang) {

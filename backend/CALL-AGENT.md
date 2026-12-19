@@ -20,7 +20,10 @@ Expose port 8080 with a tunnel (cloudflared or ngrok). Base URL for Exotel:
 
 ## Call flow
 1 Hindi / 2 English → farmer ID + name check → 1 book / 2 status / 3 complaint.
-Book: machine → date → if full another date → if full again a month → earliest free date offered.
+Book: machine → start date → end date (day and month typed together then #, e.g. 2512# = 25 Dec; same date = one day,
+at most 30 days) → if no single unit is free for the whole range, another start date → if still full, a month →
+earliest free range of the same length offered. The booking ends with: payment details are in the app, pay there,
+and an SMS reminder comes once an operator is assigned.
 Status: last booking read out; 1 = talk to staff. Complaint: type → saved + officer callback → 1 = talk to the officer now.
 Wrong ID twice, no free date, complaints and missed calls go to the officer callback list.
 
@@ -40,3 +43,10 @@ Missed-call flow: add a Passthru to `<base>/missed` to put missed calls on the c
 - `GET /api/call/complaints`
 - `GET /api/temp/bookings`, `PATCH /api/temp/bookings/{id}` `{status}`, `GET /api/temp/farmers`, `/api/temp/machines`
 - `POST /api/video/inspections` (multipart: machine, step, phase, clip, changeScore?, boxes?), `GET`, `PATCH /{id}`, `GET /{id}/clip`
+
+## Timing (why calls used to drop)
+
+Exotel gives the Passthru and the Gather URL 5 s each. A slow Passthru takes the Failed branch, which is the
+staff Connect box. Each waits at most 3.8 s for a new voice clip; `tools/tts.py --serve` stays running so a clip
+takes about 2 s. The Gather must send `finish_on_key` "#" (the new builder rejects an empty one), and the audio
+endpoint answers HEAD as well as GET.
