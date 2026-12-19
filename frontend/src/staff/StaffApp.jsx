@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import './staff.css';
+import '../shared/ui.css';
 import { HomePage } from './pages/HomePage';
 import { BookingsPage } from './pages/BookingsPage';
 import { MaintenancePage } from './pages/MaintenancePage';
@@ -33,16 +33,16 @@ export function StaffApp({ account, onSignOut, busy }) {
   const route = [...tabs, ...hidden].find(t => t.path === path.replace(/\/$/, '')) || tabs[0];
   const Page = route.page;
 
-  return <div className="staff-app">
-    <header className="staff-top">
+  return <div className="app-app">
+    <header className="app-top">
       <a href="/staff" className="workspace-brand" onClick={event => { event.preventDefault(); navigate('/staff'); }}>Dharti<span>360</span></a>
-      <span className="staff-who">{account.name} · Staff</span>
+      <span className="app-who">{account.name} · Staff</span>
       <button type="button" className="workspace-signout" onClick={onSignOut} disabled={busy}>Sign out</button>
     </header>
-    <nav className="staff-tabs" aria-label="Staff sections">
+    <nav className="app-tabs" aria-label="Staff sections">
       {tabs.map(t => <a key={t.path} href={t.path} aria-current={route.path === t.path ? 'page' : undefined}
         onClick={event => { event.preventDefault(); navigate(t.path); }}>{t.label}</a>)}
     </nav>
-    <main className="staff-main"><Page key={route.path} navigate={navigate}/></main>
+    <main className="app-main"><Page key={route.path} navigate={navigate}/></main>
   </div>;
 }

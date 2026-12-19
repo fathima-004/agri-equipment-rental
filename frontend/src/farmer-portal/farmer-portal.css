@@ -1,0 +1,18 @@
+.farmer-app .rental-card.static { cursor:default; }
+.farmer-app .rental-card.upcoming { border-left-color:var(--plum); }
+.day-picker { display:grid; grid-template-columns:repeat(auto-fill,minmax(92px,1fr)); gap:.45rem; }
+.day-chip { display:grid; gap:.1rem; padding:.5rem .6rem; text-align:left; border:1px solid #9fd3d5; border-radius:8px; background:#f1fafa; font-size:.78rem; color:var(--teal); }
+.day-chip strong { font-size:.85rem; color:#302932; }
+.day-chip.selected { outline:2px solid var(--plum); outline-offset:1px; background:white; }
+.day-chip.full { border-color:var(--line); background:#f4f2f4; color:var(--muted); }
+.day-chip:disabled { cursor:not-allowed; opacity:.7; }
+.hold-note { margin:.75rem 0 0; font-size:.88rem; }
+.help-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:1.5rem; align-items:start; }
+.help-grid h2 { font-size:1.05rem; margin:0 0 .75rem; }
+.help-form { display:grid; gap:.8rem; padding:1.25rem; background:white; border:1px solid var(--line); border-radius:12px; }
+.help-form label { display:grid; gap:.35rem; font-weight:600; font-size:.9rem; }
+.help-form label .app-muted { font-weight:400; }
+.help-form .button { justify-self:start; }
+.farmer-app .workspace-account { margin-top:0; }
+@media (max-width:760px) { .help-grid { grid-template-columns:1fr; } }
+.pay-amount { font-size:1.2rem; font-weight:750; color:#302932; margin:.25rem 0; }

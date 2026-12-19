@@ -7,6 +7,7 @@ import { AdminPortal } from './components/AdminPortal';
 import { RoleSignup } from './components/RoleSignup';
 import { RoleHome } from '../views/RoleHome';
 import { StaffApp } from '../staff/StaffApp';
+import { FarmerApp } from '../farmer-portal/FarmerApp';
 import { readFarmerFields } from '../farmer/components/FarmerFields';
 import { readSarpanchFields } from '../sarpanch/SarpanchFields';
 import { readOperatorFields } from '../operator/OperatorFields';
@@ -134,6 +135,10 @@ export default function LoginPage() {
       location.replace(admin ? '/admin/login' : '/');
     } catch (failure) { setError(failure.message); }
     finally { setBusy(false); }
+  }
+
+  if (account && account.role === 'FARMER') {
+    return <FarmerApp account={account} onSignOut={signOut} busy={busy}/>;
   }
 
   if (account && account.role === 'STAFF') {

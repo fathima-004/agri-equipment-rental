@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Modal } from './Modal';
+import { Modal } from '../../shared/Modal';
 import { QrScanner } from './QrScanner';
 import { VideoStep } from './VideoStep';
 import { staffApi } from '../api';
-import { dayLabel } from '../format';
+import { dayLabel } from '../../shared/format';
 
-const SOURCE = { CALL: 'Phone call', SEED: 'Counter', MISSED_CALL: 'Missed call' };
+const SOURCE = { CALL: 'Phone call', APP: 'Farmer app', SEED: 'Counter', MISSED_CALL: 'Missed call' };
 
 export function BookingModal({ booking, onClose, onHandedOver }) {
   const [qr, setQr] = useState('');
@@ -41,7 +41,7 @@ export function BookingModal({ booking, onClose, onHandedOver }) {
     </div>
     {booking.blockedReason ? <div className="alert info" role="status">{booking.blockedReason}. Handover opens on the day, when the unit is free.</div>
       : <div className="check-flow">
-        <p className="staff-muted">Farmer is here to collect. Check the machine out.</p>
+        <p className="app-muted">Farmer is here to collect. Check the machine out.</p>
         <QrScanner expected={booking.machineId} value={qr} onScan={setQr}/>
         <VideoStep machine={booking.machineId} phase="CHECKOUT" value={videoId} onUploaded={setVideoId}/>
         <label className="hours-field">Rental length

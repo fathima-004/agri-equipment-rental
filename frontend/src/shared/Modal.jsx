@@ -8,16 +8,16 @@ export function Modal({ title, onClose, children, footer, wide = false }) {
     if (dialog && !dialog.open) dialog.showModal();
     return () => { if (dialog?.open) dialog.close(); };
   }, []);
-  return <dialog ref={ref} className={'staff-modal' + (wide ? ' wide' : '')} aria-label={title}
+  return <dialog ref={ref} className={'app-modal' + (wide ? ' wide' : '')} aria-label={title}
     onCancel={event => { event.preventDefault(); onClose(); }}
     onClick={event => { if (event.target === ref.current) onClose(); }}>
-    <div className="staff-modal-inner">
-      <header className="staff-modal-head">
+    <div className="app-modal-inner">
+      <header className="app-modal-head">
         <h2>{title}</h2>
         <button type="button" className="icon-button" onClick={onClose} aria-label="Close">✕</button>
       </header>
-      <div className="staff-modal-body">{children}</div>
-      {footer && <footer className="staff-modal-foot">{footer}</footer>}
+      <div className="app-modal-body">{children}</div>
+      {footer && <footer className="app-modal-foot">{footer}</footer>}
     </div>
   </dialog>;
 }

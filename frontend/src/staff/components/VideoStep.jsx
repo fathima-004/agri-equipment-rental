@@ -31,7 +31,7 @@ export function VideoStep({ machine, phase, value, onUploaded }) {
       <div><strong>{label}</strong><p>Walk around once: tyres, body, blades, lights. Up to 50 MB.</p></div>
     </div>
     {preview && <video className="clip-preview" src={preview} controls muted playsInline/>}
-    {busy && <p className="staff-muted" role="status">Uploading…</p>}
+    {busy && <p className="app-muted" role="status">Uploading…</p>}
     {value && !busy && <p className="check-ok" role="status">Video saved.</p>}
     {error && <p className="check-bad" role="alert">{error}</p>}
     <label className="button secondary file-button">

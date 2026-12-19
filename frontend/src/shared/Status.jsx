@@ -1,5 +1,5 @@
 export function Loading({ label = 'Loading…' }) {
-  return <p className="staff-muted" role="status">{label}</p>;
+  return <p className="app-muted" role="status">{label}</p>;
 }
 
 export function ErrorNote({ error, onRetry }) {
@@ -11,5 +11,5 @@ export function ErrorNote({ error, onRetry }) {
 }
 
 export function Empty({ title, children }) {
-  return <div className="staff-empty"><strong>{title}</strong>{children && <p>{children}</p>}</div>;
+  return <div className="app-empty"><strong>{title}</strong>{children && <p>{children}</p>}</div>;
 }

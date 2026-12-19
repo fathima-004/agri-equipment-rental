@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Modal } from './Modal';
+import { Modal } from '../../shared/Modal';
 import { QrScanner } from './QrScanner';
 import { VideoStep } from './VideoStep';
 import { staffApi } from '../api';
-import { duration, rupees, when } from '../format';
+import { duration, rupees, when } from '../../shared/format';
 
 export function RentalModal({ rental, onClose, onReturned }) {
   const [returning, setReturning] = useState(false);
@@ -42,14 +42,14 @@ export function RentalModal({ rental, onClose, onReturned }) {
           <div><dt>Due back</dt><dd>{when(rental.dueAt)}</dd></div>
           <div><dt>{rental.overdue ? 'Overdue by' : 'Time left'}</dt>
             <dd className={rental.overdue ? 'text-bad' : ''}>{duration(rental.minutesLeft)}</dd></div>
-          <div><dt>Running bill</dt><dd>{rupees(usedHours * rental.ratePaisePerHour)} <span className="staff-muted">({usedHours.toFixed(1)} h × {rupees(rental.ratePaisePerHour)})</span></dd></div>
+          <div><dt>Running bill</dt><dd>{rupees(usedHours * rental.ratePaisePerHour)} <span className="app-muted">({usedHours.toFixed(1)} h × {rupees(rental.ratePaisePerHour)})</span></dd></div>
         </dl>
         <div className="progress large" aria-label={`${rental.progress}% of rental time used`}>
           <span className={rental.overdue ? 'over' : ''} style={{ width: rental.progress + '%' }}/>
         </div>
       </div>
     </div> : <div className="check-flow">
-      <p className="staff-muted">Check {rental.machineId} in. Both steps are needed.</p>
+      <p className="app-muted">Check {rental.machineId} in. Both steps are needed.</p>
       <QrScanner expected={rental.machineId} value={qr} onScan={setQr}/>
       <VideoStep machine={rental.machineId} phase="RETURN" value={videoId} onUploaded={setVideoId}/>
       <label className="problem-toggle">

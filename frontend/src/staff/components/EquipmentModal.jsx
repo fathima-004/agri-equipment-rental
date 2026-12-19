@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Modal } from './Modal';
+import { Modal } from '../../shared/Modal';
 import { UnitQr } from './UnitQr';
-import { rupees } from '../format';
+import { rupees } from '../../shared/format';
 
 const STATE = { FREE: 'Free', OUT: 'Out', BOOKED_TODAY: 'Booked today', MAINTENANCE: 'Maintenance' };
 
@@ -11,7 +11,7 @@ export function EquipmentModal({ item, onClose, navigate }) {
   const pay = plan => navigate(`/staff/payments?type=${encodeURIComponent(item.type)}&plan=${plan}`
     + (unit ? `&unit=${encodeURIComponent(unit)}` : ''));
   return <Modal title={item.type} onClose={onClose} wide footer={<>
-    {none && <span className="staff-muted">No unit is free right now.</span>}
+    {none && <span className="app-muted">No unit is free right now.</span>}
     <button type="button" className="button secondary" disabled={none} onClick={() => pay('emi')}>Pay in EMI</button>
     <button type="button" className="button primary" disabled={none} onClick={() => pay('full')}>Pay in full</button>
   </>}>
@@ -37,7 +37,7 @@ export function EquipmentModal({ item, onClose, navigate }) {
     </div>
     {unit && <div className="qr-row">
       <UnitQr unit={unit}/>
-      <p className="staff-muted">The sticker on {unit}. Staff scan it at handover and return.</p>
+      <p className="app-muted">The sticker on {unit}. Staff scan it at handover and return.</p>
     </div>}
   </Modal>;
 }

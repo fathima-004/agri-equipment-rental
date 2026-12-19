@@ -27,6 +27,15 @@ public class Complaint {
     private String status = "OPEN";
     @Column(nullable = false)
     private Instant createdAt = Instant.now();
+    /** CALL (phone line) or APP (farmer portal). */
+    @Column(nullable = false, length = 10)
+    private String source = "CALL";
+    /** What the farmer wrote, for app complaints. */
+    @Column(length = 500)
+    private String description;
+    /** The unit the complaint is about, when the farmer picked one. */
+    @Column(length = 10)
+    private String machineId;
 
     protected Complaint() {}
 
@@ -35,7 +44,20 @@ public class Complaint {
         this.category = category; this.recordingUrl = recordingUrl;
     }
 
+    /** A complaint typed in the farmer portal. The call sid is a unique "app:" key, there is no recording. */
+    public static Complaint fromApp(String key, String farmerId, String phone, String language, String category,
+                                    String description, String machineId) {
+        Complaint complaint = new Complaint("app:" + key, farmerId, phone, language, category, null);
+        complaint.source = "APP";
+        complaint.description = description;
+        complaint.machineId = machineId;
+        return complaint;
+    }
+
     public Long getId() { return id; }
+    public String getSource() { return source; }
+    public String getDescription() { return description; }
+    public String getMachineId() { return machineId; }
     public String getCallSid() { return callSid; }
     public String getFarmerId() { return farmerId; }
     public String getPhone() { return phone; }
