@@ -29,7 +29,6 @@ export const auth = {
   options: () => get('/options'),
   me: () => get('/me'),
   googleProfile: () => get('/google-profile'),
-  login: credentials => post('/password', credentials),
   register: info => post('/register', info),
   logout: () => post('/logout', {}),
   provision: info => post('/accounts', info, '/api/admin'),

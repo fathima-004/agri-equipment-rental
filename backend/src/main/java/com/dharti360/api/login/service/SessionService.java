@@ -12,16 +12,16 @@ import java.util.List;
 @Service
 public class SessionService {
     public static final String GOOGLE_PROFILE = "pendingGoogleProfile";
+    public static final String ADMIN_PORTAL = "googleAdminPortal";
     private final SecurityContextRepository contexts;
 
-    public SessionService(SecurityContextRepository contexts) {
-        this.contexts = contexts;
-    }
+    public SessionService(SecurityContextRepository contexts) { this.contexts = contexts; }
 
     public void signIn(AccountView account, HttpServletRequest request, HttpServletResponse response) {
         request.getSession(true);
         request.changeSessionId();
         request.getSession().removeAttribute(GOOGLE_PROFILE);
+        request.getSession().removeAttribute(ADMIN_PORTAL);
         var context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
                 account, null, List.of(new SimpleGrantedAuthority("ROLE_" + account.role()))));

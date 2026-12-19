@@ -27,8 +27,7 @@ public class LoginController {
         this.googleConfig = googleConfig;
     }
 
-    public record Credentials(String email, String password, Boolean adminPortal) {}
-    public record Registration(String name, String email, String password, Role role, Boolean google) {}
+    public record Registration(String name, Role role) {}
 
     @GetMapping("/csrf")
     public Map<String, String> csrf(CsrfToken token) {
@@ -40,13 +39,16 @@ public class LoginController {
         return Map.of("googleEnabled", googleConfig.getIfAvailable() != null);
     }
 
-    @PostMapping("/password")
-    public AccountView password(@RequestBody Credentials credentials, HttpServletRequest request, HttpServletResponse response) {
-        var account = login.authenticate(credentials.email(), credentials.password(), Boolean.TRUE.equals(credentials.adminPortal()));
-        sessions.signIn(account, request, response);
-        return account;
+    @GetMapping("/google")
+    public void google(@RequestParam(defaultValue = "false") boolean admin, HttpServletRequest request,
+                       HttpServletResponse response) throws java.io.IOException {
+        if (googleConfig.getIfAvailable() == null) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Google sign-in is not configured.");
+        }
+        request.getSession().removeAttribute(SessionService.GOOGLE_PROFILE);
+        request.getSession().setAttribute(SessionService.ADMIN_PORTAL, admin);
+        response.sendRedirect("/oauth2/authorization/google");
     }
-
     @GetMapping("/google-profile")
     public GoogleProfile googleProfile(HttpServletRequest request) {
         var session = request.getSession(false);
@@ -61,11 +63,10 @@ public class LoginController {
     public AccountView register(@RequestBody Registration registration, HttpServletRequest request, HttpServletResponse response) {
         var session = request.getSession(false);
         var profile = session == null ? null : (GoogleProfile) session.getAttribute(SessionService.GOOGLE_PROFILE);
-        if (Boolean.TRUE.equals(registration.google()) && profile == null) {
+        if (profile == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Google session expired.");
         }
-        var account = login.register(registration.name(), registration.email(), registration.password(),
-                registration.role(), Boolean.TRUE.equals(registration.google()) ? profile : null);
+        var account = login.register(registration.name(), registration.role(), profile);
         sessions.signIn(account, request, response);
         return account;
     }

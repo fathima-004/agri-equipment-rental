@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { auth } from '../api';
-import { PasswordField } from './PasswordField';
 
-const initial = { name: '', email: '', password: '', role: 'STAFF' };
+const initial = { name: '', email: '', role: 'STAFF' };
 
 export function AdminPortal({ account, onSignOut, busy }) {
   const [form, setForm] = useState(initial);
@@ -32,8 +31,7 @@ export function AdminPortal({ account, onSignOut, busy }) {
       <label className="field">Full name<input required value={form.name} onChange={update('name')}/></label>
       <label className="field">Email address<input type="email" required value={form.email} onChange={update('email')}/></label>
       <label className="field">Role<select value={form.role} onChange={update('role')}><option value="STAFF">Staff</option><option value="ADMIN">Admin</option></select></label>
-      <PasswordField register value={form.password} onChange={update('password')}/>
-      <small>Staff passwords require at least 12 characters.</small>
+      <small>Invite using a Gmail or Google Workspace email.</small>
       <button className="primary-button" disabled={saving}>Create account</button>
     </form>
     <div className="form-footer"><button className="text-button" type="button" disabled={busy} onClick={onSignOut}>Sign out</button></div>

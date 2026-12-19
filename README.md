@@ -2,23 +2,30 @@
 
 Spring Boot 4 / Java 21, Maven, and React 19 with Vite.
 
-## Login and account registration
-
-The public login is at http://localhost:5173/. Farmers, sarpanches and operators can register.
-Staff accounts sign in with email and password. Administrators use http://localhost:5173/admin/login
-and can create staff and admin accounts from that portal.
-
 ## Local development (Windows)
 
-In a backend terminal, optionally supply initial administrator credentials before starting.
-Use your own email and a password at least 12 characters long.
+All users sign in with Google. Farmers, sarpanches and operators can register after signing in.
+An administrator can pre-provision approved staff or admin Google email addresses from the admin portal.
 
-    $env:DHARTI_ADMIN_EMAIL = "your-admin@example.com"
-    $env:DHARTI_ADMIN_PASSWORD = "replace-with-your-own-password"
+Create a Google OAuth web application client at https://console.cloud.google.com/auth/clients.
+Register the authorized redirect URI http://localhost:5173/login/oauth2/code/google.
+If developing on a different Vite port, register its callback URI too.
+
+Create the ignored file backend/.env.oauth and set the following properties to your actual values.
+The backend loads the file when started from its directory.
+
+    spring.security.oauth2.client.registration.google.client-id=YOUR_CLIENT_ID
+    spring.security.oauth2.client.registration.google.client-secret=YOUR_CLIENT_SECRET
+    DHARTI_ADMIN_EMAIL=YOUR_ADMIN_GOOGLE_EMAIL
+
+The administrator email is optional for regular registration testing. Set it before starting the backend
+to create the initial administrator. Staff and administrators must use a registered Gmail or Google
+Workspace account to claim an invited email. Google subject identifiers are used thereafter.
+
+Start the backend:
+
     cd backend
     .\mvnw.cmd spring-boot:run
-
-The first startup creates the administrator if absent. Reusing the bootstrap variables will not reset an existing account's password.
 
 In a second terminal:
 
@@ -26,24 +33,16 @@ In a second terminal:
     npm ci
     npm run dev
 
-Vite proxies API and OAuth requests to Spring Boot on port 8080. The default development database is a
-local H2 file under backend/data, independent of the old project. For PostgreSQL, set DB_URL to a
-JDBC URL and supply DB_USER and DB_PASSWORD. Hibernate schema updates are intended for development.
+Visit http://localhost:5173/ or http://localhost:5173/admin/login. Vite proxies API and OAuth requests
+to Spring Boot on port 8080. The default development database is a local H2 file under backend/data.
+For PostgreSQL, set DB_URL to a JDBC URL and supply DB_USER and DB_PASSWORD. Hibernate schema
+updates are intended for development. Use HTTPS and SESSION_SECURE=true when deployed.
 
-## Google sign-in
+## Farmer identity verification
 
-Create a Google OAuth web application client. Configure http://localhost:5173/login/oauth2/code/google
-as its authorized redirect URI for local development. Set the following variables in the backend terminal
-before starting Spring Boot:
-
-    $env:SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_CLIENT_ID = "<client-id>"
-    $env:SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_CLIENT_SECRET = "<client-secret>"
-
-Keep real credentials out of Git. Google sign-in uses a verified OIDC identity. A new Google user selects
-one of the three public roles. Existing password accounts cannot be taken over by an unrelated
-Google identity claiming the same email. Admins and staff use administrator-provisioned credentials.
-
-Use HTTPS and SESSION_SECURE=true in a deployed environment.
+A farmer can register with Google while identity verification remains pending. DigiLocker requester
+approval and API credentials are required before accepting an Aadhaar verification result. Do not
+request or store raw Aadhaar numbers or OTPs in Dharti360. Use the approved provider's consent flow.
 
 ## Verification
 

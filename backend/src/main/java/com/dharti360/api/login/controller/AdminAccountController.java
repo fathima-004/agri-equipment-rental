@@ -17,12 +17,12 @@ public class AdminAccountController {
         this.login = login;
     }
 
-    public record StaffRegistration(String name, String email, String password, Role role) {}
+    public record StaffRegistration(String name, String email, Role role) {}
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public AccountView provision(@RequestBody StaffRegistration request) {
-        return login.provisionStaff(request.name(), request.email(), request.password(), request.role());
+        return login.provisionStaff(request.name(), request.email(), request.role());
     }
 
     @ExceptionHandler(ResponseStatusException.class)

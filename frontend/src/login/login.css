@@ -25,16 +25,11 @@ h1 { font-size:clamp(2rem,3.5vw,2.8rem); letter-spacing:-.05em; line-height:1.1;
 .primary-button { background:var(--plum); color:white; border:0; margin-top:1.15rem; position:relative; }
 .primary-button:hover { background:var(--plum-dark); box-shadow:0 5px 14px #714b6730; transform:translateY(-1px); }
 .primary-button span { position:absolute; right:1rem; font-size:1.2rem; }
-.divider { display:flex; align-items:center; gap:.8rem; color:#857b87; font-size:.77rem; margin:1.3rem 0; }
-.divider::before,.divider::after { content:""; height:1px; background:var(--line); flex:1; }
 .field { display:flex; flex-direction:column; gap:.44rem; font-size:.84rem; font-weight:650; margin-bottom:1rem; }
 .field input { width:100%; min-height:47px; padding:.75rem .9rem; border:1px solid #dcd6de; background:#fff; border-radius:8px; color:#302932; font-size:.92rem; outline:none; transition:border-color .15s,box-shadow .15s; }
 .field input:focus { border-color:var(--teal); box-shadow:0 0 0 3px #017e841d; }
 .field input::placeholder { color:#9d959f; }
 .field input[readonly] { background:#f0edf1; }
-.password-wrap { display:block; position:relative; }
-.password-wrap input { padding-right:3rem; }
-.eye-button { border:0; background:transparent; position:absolute; right:.55rem; top:50%; transform:translateY(-50%); color:#786d7a; display:grid; place-items:center; padding:.35rem; }
 .signup-section { margin-top:1.65rem; padding-top:1.25rem; border-top:1px solid var(--line); }
 .section-heading { display:flex; align-items:center; justify-content:space-between; gap:.5rem; margin:0 0 .8rem; font-size:.87rem; }
 .section-heading span { color:var(--muted); font-weight:400; font-size:.78rem; }
@@ -65,3 +60,8 @@ h1 { font-size:clamp(2rem,3.5vw,2.8rem); letter-spacing:-.05em; line-height:1.1;
 .field select { width:100%; min-height:47px; border:1px solid #dcd6de; border-radius:8px; background:white; padding:.75rem .9rem; font:inherit; }
 .admin-heading { font-size:1.1rem; margin:1.5rem 0 1rem; }
 .notice { padding:.8rem; color:#016a6f; background:#e9f4f2; border:1px solid #a8d2cc; border-radius:8px; }
+.registration-form { margin-top:1rem; }
+.config-note { font-size:.82rem; color:var(--muted); line-height:1.5; }
+.verification-note { padding:.85rem; background:#eef6f4; border:1px solid #c6ded8; border-radius:8px; font-size:.84rem; }
+.verification-note p { margin:.35rem 0 0; color:var(--muted); line-height:1.5; }
+.verification-status { color:var(--teal)!important; font-size:.85rem; }

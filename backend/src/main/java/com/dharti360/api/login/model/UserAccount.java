@@ -16,8 +16,6 @@ public class UserAccount {
     @Column(nullable = false, unique = true, length = 254)
     private String email;
 
-    private String passwordHash;
-
     @Column(unique = true)
     private String googleSubject;
 
@@ -27,10 +25,9 @@ public class UserAccount {
 
     protected UserAccount() {}
 
-    public UserAccount(String name, String email, String passwordHash, String googleSubject, Role role) {
+    public UserAccount(String name, String email, String googleSubject, Role role) {
         this.name = name;
         this.email = email;
-        this.passwordHash = passwordHash;
         this.googleSubject = googleSubject;
         this.role = role;
     }
@@ -38,7 +35,8 @@ public class UserAccount {
     public UUID getId() { return id; }
     public String getName() { return name; }
     public String getEmail() { return email; }
-    public String getPasswordHash() { return passwordHash; }
     public String getGoogleSubject() { return googleSubject; }
     public Role getRole() { return role; }
+
+    public void linkGoogle(String subject) { this.googleSubject = subject; }
 }
