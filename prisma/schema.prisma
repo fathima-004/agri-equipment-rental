@@ -41,9 +41,12 @@ model booking {
   estimated_end        DateTime?              @db.Timestamptz(6)
   override_reason      String?
   approved_by          String?
+  harvest_id           String?                @unique
   farmer               farmer                 @relation(fields: [farmer_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   field                field?                 @relation(fields: [field_id, farmer_id], references: [id, farmer_id], onDelete: NoAction, onUpdate: NoAction)
   group_agreement      group_agreement?       @relation(fields: [group_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  booking              booking?               @relation("bookingTobooking", fields: [harvest_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  other_booking        booking?               @relation("bookingTobooking")
   village              village                @relation(fields: [village_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   invoice              invoice?
   job                  job[]
@@ -178,6 +181,7 @@ model job {
   booking                            booking        @relation(fields: [booking_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   resource_job_machine_idToresource  resource       @relation("job_machine_idToresource", fields: [machine_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   resource_job_operator_idToresource resource?      @relation("job_operator_idToresource", fields: [operator_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  repair_order                       repair_order?
 }
 
 model journal_entry {
@@ -241,6 +245,20 @@ model rental {
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model repair_order {
+  job_id            String      @id
+  photo             String
+  location          String
+  part_id           String?
+  purchase_required Boolean
+  remaining_acres   Decimal     @db.Decimal(6, 2)
+  opened_at         DateTime    @db.Timestamptz(6)
+  closed_at         DateTime?   @db.Timestamptz(6)
+  job               job         @relation(fields: [job_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  spare_part        spare_part? @relation(fields: [part_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model resource {
   id                            String                 @id
   kind                          String
@@ -271,6 +289,14 @@ model resource_reservation {
   resource      resource @relation(fields: [resource_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@id([booking_id, resource_id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model spare_part {
+  id           String         @id
+  stock        Int
+  reorder_at   Int
+  repair_order repair_order[]
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.

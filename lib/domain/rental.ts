@@ -66,7 +66,7 @@ export async function resolveOffer(booking_id: string, action: "SKIP" | "EXPIRE"
     const status = expired ? "EXPIRED" : action === "SKIP" ? "SKIPPED" : "ACCEPTED";
     await tx.tool_offer.update({ where: { booking_id }, data: { status } });
     if (status === "ACCEPTED" && action instanceof Date) {
-      return reserve(tx, booking_id, { resources: [offer.asset_id], start, end: action }, true);
+      return reserve(tx, booking_id, { resources: [offer.asset_id], start, end: action }, "HELD");
     }
     await tx.booking.update({ where: { id: booking_id }, data: { state: "CANCELLED" } });
     return offerNext(tx, offer.asset_id);

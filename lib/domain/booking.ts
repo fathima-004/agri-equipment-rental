@@ -70,13 +70,15 @@ export async function confirmBooking(bookingId: string, input: z.input<typeof sl
   return db.$transaction(tx => reserve(tx, bookingId, input));
 }
 
-export async function reserve(tx: Prisma.TransactionClient, bookingId: string, input: z.input<typeof slot>, held = false) {
+export async function reserve(tx: Prisma.TransactionClient, bookingId: string, input: z.input<typeof slot>,
+  from: "REQUESTED" | "HELD" | "CONFIRMED" | "ACTIVE" = "REQUESTED") {
     const { resources, start, end } = slot.parse(input);
     if (start < await now(tx)) throw new Error("past_booking");
     const booking = await tx.booking.update({
-      where: { id: bookingId, state: held ? "HELD" : "REQUESTED" },
-      data: { state: "CONFIRMED", estimated_start: start, estimated_end: end },
+      where: { id: bookingId, state: from },
+      data: { state: from === "ACTIVE" ? "ACTIVE" : "CONFIRMED", estimated_start: start, estimated_end: end },
     });
+    if (booking.harvest_id && (booking.terms as Prisma.JsonObject).quoteRequired) throw new Error("quote_required");
     // Serialize changes even on an empty timeline, locking shared resources in ID order.
     const locked = await tx.$queryRaw<{ id: string; model: string }[]>`
       SELECT id, model FROM resource WHERE id IN (${Prisma.join(resources)}) AND NOT quarantined ORDER BY id FOR UPDATE`;

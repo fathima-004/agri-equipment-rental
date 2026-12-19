@@ -45,7 +45,7 @@ async function seedDay(index: number) {
     } else {
       const opening = (await db.resource.findUniqueOrThrow({ where: { id: machine } })).engine_hours.toNumber();
       await startJob(id, machine, operator, opening, "demo/open/" + id, id);
-      await recordFuel({ id, job_id: id, litres: hours * (index === 257 ? 12 : 5),
+      await recordFuel({ id, job_id: id, litres: hours * (machine === "tractor-2" ? 9 : 5),
         price: 9300, meter: opening, receipt: "demo/fuel/" + id });
       await clock(end);
       await finishJob(id, { end: opening + hours, acres: 5, confirmed: true, photo: "demo/close/" + id });

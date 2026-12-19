@@ -3,13 +3,15 @@ import { z } from "zod";
 import { db } from "../db";
 import { now } from "../clock";
 import { invoice, jobCharge, lockBooking, terms } from "./billing";
+import { breakdown } from "./dispatch";
 
 export const meter = z.number().nonnegative().multipleOf(0.01);
 export const finishInput = z.object({
   end: meter, acres: z.number().positive().max(200).multipleOf(0.01),
   pauseMinutes: z.int().nonnegative().default(0), reason: z.string().trim().min(1).optional(),
   photo: z.string().min(1), confirmed: z.literal(true), partial: z.boolean().default(false),
-}).refine(data => !data.pauseMinutes || data.reason);
+  location: z.string().trim().min(1).optional(),
+}).refine(data => (!data.pauseMinutes || data.reason) && (!data.partial || data.location));
 
 export async function startJob(booking_id: string, machine_id: string, operator_id: string,
   opening: number, photo: string, key: string) {
@@ -56,7 +58,19 @@ export async function finishJob(jobId: string, input: z.input<typeof finishInput
     } });
     await tx.resource.update({ where: { id: job.machine_id }, data: { engine_hours: { increment: elapsed } } });
     await tx.resource_reservation.updateMany({ where: { booking_id, state: "ACTIVE" }, data: { state: "RELEASED" } });
-    if (data.partial) return null;
+    if (data.partial) {
+      if (done.eq(field.acres)) throw new Error("no_remaining_acres");
+      await breakdown(tx, jobId, field.acres.sub(done), data.photo, data.location!);
+      return null;
+    }
+    if (booking.equipment === "Harvester") {
+      await tx.booking.create({ data: {
+        id: booking_id + "-reaper", harvest_id: booking_id, farmer_id: booking.farmer_id,
+        field_id: booking.field_id, village_id: booking.village_id, equipment: "Straw reaper",
+        requested_at: finished_at, deadline: new Date(+finished_at + 86400000),
+        terms: { mode: "ACRE", rate: 0, deposit: 0, quoteRequired: true },
+      } });
+    }
     await tx.booking.update({ where: { id: booking_id }, data: { state: "COMPLETED" } });
     const jobs = await tx.job.findMany({ where: { booking_id } });
     return invoice(tx, booking_id, jobs.map(part => {
