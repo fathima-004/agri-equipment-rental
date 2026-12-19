@@ -23,8 +23,16 @@ model booking {
   deadline             DateTime               @db.Timestamptz(6)
   state                String                 @default("REQUESTED")
   terms                Json
+  group_id             String?
+  token                Int                    @unique @default(autoincrement())
+  equipment            String                 @default("Unspecified")
+  estimated_start      DateTime?              @db.Timestamptz(6)
+  estimated_end        DateTime?              @db.Timestamptz(6)
+  override_reason      String?
+  approved_by          String?
   farmer               farmer                 @relation(fields: [farmer_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   field                field?                 @relation(fields: [field_id, farmer_id], references: [id, farmer_id], onDelete: NoAction, onUpdate: NoAction)
+  group_agreement      group_agreement?       @relation(fields: [group_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   village              village                @relation(fields: [village_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   job                  job[]
   journal_entry        journal_entry[]
@@ -36,6 +44,13 @@ model booking_transition {
   to_state   String
 
   @@id([from_state, to_state])
+}
+
+model callback_ticket {
+  intake_id    String       @id
+  owner        String
+  due_at       DateTime     @db.Timestamptz(6)
+  intake_event intake_event @relation(fields: [intake_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -65,6 +80,30 @@ model field {
   village       village   @relation(fields: [village_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@unique([id, farmer_id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model group_agreement {
+  id      String    @id
+  rate    BigInt
+  mode    String
+  booking booking[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model intake_event {
+  id              String           @id
+  provider        String
+  event_id        String
+  channel         String
+  phone           String
+  message         String
+  received_at     DateTime         @db.Timestamptz(6)
+  draft           Json?
+  resolved_at     DateTime?        @db.Timestamptz(6)
+  callback_ticket callback_ticket?
+
+  @@unique([provider, event_id])
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
