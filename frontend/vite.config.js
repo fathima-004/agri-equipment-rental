@@ -10,6 +10,7 @@ const proxy = {
 
 export default defineConfig({
   plugins: [react()],
-  server: { proxy },
+  // allowedHosts: a cloudflared quick tunnel, so a phone can open the dev server over https (camera needs it).
+  server: { proxy, allowedHosts: ['.trycloudflare.com'] },
   preview: { proxy },
 });
