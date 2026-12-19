@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { db } from "../../lib/db";
 import { now } from "../../lib/clock";
 import { requestBooking, confirmBooking } from "../../lib/domain/booking";
-import { handover, receive, settle, expireOffers } from "../../lib/domain/rental";
+import { handover, receive, settle, expireOffers, resolveOffer } from "../../lib/domain/rental";
 import { startJob, finishJob } from "../../lib/domain/job";
 import { day, lastFour, refundAmount, toolDays } from "../../lib/domain/billing";
 
@@ -50,9 +50,27 @@ test("duplicate scans, late return, deposit liability and offer expiry", async (
   await receive(clean.id, "sprayer-2");
   await settle(clean.id, "staff", { decision: "CLEAN" });
   await setTime(new Date(+at(7) + 7200000));
-  await expireOffers();
-  assert.equal((await db.tool_offer.findUniqueOrThrow({ where: { booking_id: first.id } })).status, "EXPIRED");
-  assert.equal((await db.tool_offer.findUniqueOrThrow({ where: { booking_id: second.id } })).status, "OPEN");
+  const history = (booking_id: string) => db.tool_offer.findMany({ where: { booking_id }, orderBy: { id: "asc" } });
+  const position = (id: string) => db.booking.findUniqueOrThrow({ where: { id }, select: { state: true, token: true } });
+  await Promise.all([expireOffers(), expireOffers()]);
+  const [expired] = await history(first.id);
+  assert.equal(expired.status, "EXPIRED");
+  assert.deepEqual(await position(first.id), { state: "REQUESTED", token: first.token });
+  const [next] = await history(second.id);
+  assert.equal(next.status, "OPEN");
+  await resolveOffer(second.id, "SKIP", next.id);
+  assert.deepEqual(await position(second.id), { state: "REQUESTED", token: second.token });
+
+  await resolveOffer(first.id, "SKIP", expired.id);
+  const retry = await history(first.id);
+  assert.deepEqual(retry.map(row => row.status), ["EXPIRED", "OPEN"]);
+  await resolveOffer(first.id, "SKIP", retry[1].id);
+  assert.deepEqual(await position(first.id), { state: "CANCELLED", token: first.token });
+  assert.deepEqual((await history(first.id)).map(row => row.status), ["EXPIRED", "SKIPPED"]);
+  const accepted = (await history(second.id))[1];
+  await resolveOffer(second.id, at(9), accepted.id);
+  assert.deepEqual(await position(second.id), { state: "CONFIRMED", token: second.token });
+  assert.deepEqual((await history(second.id)).map(row => row.status), ["SKIPPED", "ACCEPTED"]);
   await setTime(start);
 });
 

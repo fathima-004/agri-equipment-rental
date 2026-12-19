@@ -38,12 +38,13 @@ export async function receive(booking_id: string, asset_id: string) {
   });
 }
 
-async function offerNext(tx: Tx, asset: string) {
+async function offerNext(tx: Tx, asset: string, justMissed?: string) {
   const time = await now(tx);
   const candidates = await tx.$queryRaw<{ id: string }[]>`
     SELECT b.id FROM booking b JOIN resource r ON r.model=b.equipment
     WHERE r.id=${asset} AND NOT r.quarantined AND b.state='REQUESTED'
-      AND b.deadline >= ${time} AND NOT EXISTS (SELECT FROM tool_offer WHERE booking_id=b.id)
+      AND b.deadline >= ${time} AND b.id IS DISTINCT FROM ${justMissed ?? null}::text
+      AND NOT EXISTS (SELECT FROM tool_offer WHERE booking_id=b.id AND status='OPEN')
       AND NOT EXISTS (SELECT FROM resource_reservation WHERE resource_id=r.id
         AND state IN ('ACTIVE','HELD','CONFIRMED') AND blocked_to > ${time}
         AND blocked_from < ${time}::timestamptz + interval '2 hours')
@@ -56,26 +57,34 @@ async function offerNext(tx: Tx, asset: string) {
   } });
 }
 
-export async function resolveOffer(booking_id: string, action: "SKIP" | "EXPIRE" | Date) {
+export async function resolveOffer(booking_id: string, action: "SKIP" | "EXPIRE" | Date, offerId?: number) {
   return db.$transaction(async tx => {
     await lockBooking(tx, booking_id);
-    const offer = await tx.tool_offer.findUniqueOrThrow({ where: { booking_id, status: "OPEN" } });
+    const offer = await tx.tool_offer.findFirst({ where: { id: offerId, booking_id, status: "OPEN" } });
+    // A retry from an earlier round must never resolve the replacement offer.
+    if (!offer) return;
     const start = await now(tx);
     const expired = start >= offer.offer_expires_at;
     if (!expired && action === "EXPIRE") throw new Error("offer_still_open");
     const status = expired ? "EXPIRED" : action === "SKIP" ? "SKIPPED" : "ACCEPTED";
-    await tx.tool_offer.update({ where: { booking_id }, data: { status } });
+    await tx.tool_offer.update({ where: { id: offer.id }, data: { status } });
     if (status === "ACCEPTED" && action instanceof Date) {
       return reserve(tx, booking_id, { resources: [offer.asset_id], start, end: action }, "HELD");
     }
-    await tx.booking.update({ where: { id: booking_id }, data: { state: "CANCELLED" } });
-    return offerNext(tx, offer.asset_id);
+    const misses = await tx.tool_offer.count({
+      where: { booking_id, status: { in: ["SKIPPED", "EXPIRED"] } },
+    });
+    await tx.booking.update({
+      where: { id: booking_id, state: "HELD" },
+      data: { state: misses >= 2 ? "CANCELLED" : "REQUESTED" },
+    });
+    return offerNext(tx, offer.asset_id, booking_id);
   });
 }
 
 export async function expireOffers() {
   const due = await db.tool_offer.findMany({ where: { status: "OPEN", offer_expires_at: { lte: await now() } } });
-  for (const offer of due) await resolveOffer(offer.booking_id, "EXPIRE");
+  for (const offer of due) await resolveOffer(offer.booking_id, "EXPIRE", offer.id);
 }
 
 const inspection = z.discriminatedUnion("decision", [

@@ -55,7 +55,7 @@ model booking {
   outbox               outbox[]
   rental               rental?
   resource_reservation resource_reservation[]
-  tool_offer           tool_offer?
+  tool_offer           tool_offer[]
 }
 
 model booking_transition {
@@ -348,13 +348,16 @@ model subsidy_event {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model tool_offer {
-  booking_id       String   @id
+  id               Int      @id @default(autoincrement())
+  booking_id       String
   asset_id         String
   offered_at       DateTime @db.Timestamptz(6)
   offer_expires_at DateTime @db.Timestamptz(6)
   status           String   @default("OPEN")
   resource         resource @relation(fields: [asset_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   booking          booking  @relation(fields: [booking_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([booking_id])
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
