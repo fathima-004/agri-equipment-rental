@@ -73,6 +73,15 @@ public class PaymentService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown machine type.")) * DAY_HOURS;
     }
 
+    public static long groupPrice(long dayPrice, int discountPercent) {
+        return dayPrice - dayPrice * discountPercent / 100;
+    }
+
+    /** Releases a held, unpaid order now (used when a group booking cannot be completed). */
+    public void release(Long orderId) {
+        tx.executeWithoutResult(status -> expire(orderId));
+    }
+
     /** FULL = one payment; EMI = three, the first carrying any odd paise so the parts add up exactly. */
     static long[] split(long total, String plan) {
         if (!"EMI".equals(plan)) return new long[]{total};
@@ -86,10 +95,17 @@ public class PaymentService {
      */
     public RentalOrder openOrder(Long bookingId, String farmerId, String machineId, String type, LocalDate day,
                                  String plan, String channel, String idempotencyKey) {
+        return openOrder(bookingId, farmerId, machineId, type, day, plan, channel, idempotencyKey, null, 0);
+    }
+
+    /** Group orders carry the group id and the group rate (a percentage off the day price, fixed at booking). */
+    public RentalOrder openOrder(Long bookingId, String farmerId, String machineId, String type, LocalDate day,
+                                 String plan, String channel, String idempotencyKey, Long groupBookingId, int discountPercent) {
         if (!TransactionSynchronizationManager.isActualTransactionActive()) throw new IllegalStateException("openOrder needs the booking transaction");
-        long total = dayPrice(type);
+        long total = groupPrice(dayPrice(type), discountPercent);
         Instant hold = "APP".equals(channel) ? Instant.now().plus(HOLD) : null;
-        RentalOrder order = orders.saveAndFlush(new RentalOrder(bookingId, farmerId, machineId, type, day, plan, channel, total, hold));
+        RentalOrder order = orders.saveAndFlush(new RentalOrder(bookingId, farmerId, machineId, type, day, plan, channel, total, hold)
+                .inGroup(groupBookingId));
         note(order, RentalOrder.AWAITING_PAYMENT, "Unit " + machineId + " held for " + day
                 + (hold == null ? "" : ", for 15 minutes") + ". " + ("EMI".equals(plan) ? "EMI in 3 parts" : "Pay in full") + ", " + rupees(total) + ".");
         long[] parts = split(total, plan);

@@ -19,7 +19,7 @@ public class EquipmentHistory {
     private String machineId;
     @Column(length = 10)
     private String farmerId;
-    @Formula("(SELECT f.name FROM temp_farmers f WHERE f.id = farmer_id)")
+    @Formula("(SELECT f.name FROM farmer_directory f WHERE f.id = farmer_id)")
     private String farmerName;
     @Column(nullable = false)
     private LocalDate rentalDay;

@@ -19,11 +19,13 @@ import java.util.*;
 public class PaymentController {
     private final PaymentService payments;
     private final FarmerIdentity identity;
+    private final com.dharti360.api.sarpanchportal.service.SarpanchPortalService groups;
     private final boolean sandboxEnabled;
 
     public PaymentController(PaymentService payments, FarmerIdentity identity,
+                             com.dharti360.api.sarpanchportal.service.SarpanchPortalService groups,
                              @Value("${dharti.payments.sandbox.enabled:true}") boolean sandboxEnabled) {
-        this.payments = payments; this.identity = identity; this.sandboxEnabled = sandboxEnabled;
+        this.payments = payments; this.identity = identity; this.groups = groups; this.sandboxEnabled = sandboxEnabled;
     }
 
     @GetMapping("/{id}")
@@ -62,7 +64,8 @@ public class PaymentController {
         Payment p = payments.payment(paymentId);
         RentalOrder order = payments.order(p.getOrderId());
         boolean mine = account.role() == Role.FARMER
-                && identity.find(account).map(me -> me.id().equals(order.getFarmerId())).orElse(false);
+                && identity.find(account).map(me -> me.id().equals(order.getFarmerId())).orElse(false)
+                || account.role() == Role.SARPANCH && groups.ownsOrder(account, order);
         // Same answer as a missing payment, so ids cannot be probed.
         if (!mine) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Payment not found.");
     }

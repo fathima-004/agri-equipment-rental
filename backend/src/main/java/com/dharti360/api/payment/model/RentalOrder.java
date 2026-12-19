@@ -48,6 +48,9 @@ public class RentalOrder {
     @Column(nullable = false, length = 20)
     private String status = AWAITING_PAYMENT;
     private Instant holdExpiresAt;
+    /** Set when a sarpanch booked this as part of a group booking. */
+    @Column(updatable = false)
+    private Long groupBookingId;
     @Column(nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
     @Column(nullable = false)
@@ -72,6 +75,8 @@ public class RentalOrder {
     }
 
     public Long getId() { return id; }
+    public Long getGroupBookingId() { return groupBookingId; }
+    public RentalOrder inGroup(Long groupBookingId) { this.groupBookingId = groupBookingId; return this; }
     public Long getBookingId() { return bookingId; }
     public String getFarmerId() { return farmerId; }
     public String getMachineId() { return machineId; }

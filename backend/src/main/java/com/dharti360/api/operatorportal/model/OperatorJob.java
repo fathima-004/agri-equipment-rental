@@ -19,7 +19,7 @@ public class OperatorJob {
     @Column(nullable = false) private LocalTime startsAt;
     @Column(nullable = false) private LocalTime endsAt;
     /** The farmer's village, read from temp_farmers. */
-    @Formula("(SELECT f.village FROM temp_farmers f WHERE f.id = farmer_id)")
+    @Formula("(SELECT f.village FROM farmer_directory f WHERE f.id = farmer_id)")
     private String village;
     private String fieldNote;
     @Column(nullable = false) private String task;

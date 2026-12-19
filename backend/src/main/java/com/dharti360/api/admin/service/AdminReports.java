@@ -64,7 +64,7 @@ public class AdminReports {
         out.put("refundDue", rows("""
                 SELECT o.id AS order_id, f.name AS farmer_name, o.machine_id, o.rental_day,
                        COALESCE((SELECT SUM(p.amount_paise) FROM payments p WHERE p.order_id = o.id AND p.status = 'SUCCEEDED'), 0) AS paid_paise
-                FROM rental_orders o JOIN temp_farmers f ON f.id = o.farmer_id WHERE o.status = 'REFUND_DUE'""", new Object[0]));
+                FROM rental_orders o JOIN farmer_directory f ON f.id = o.farmer_id WHERE o.status = 'REFUND_DUE'""", new Object[0]));
         out.put("ordersByStatus", rows("SELECT o.status, COUNT(*) AS orders, COALESCE(SUM(o.total_paise),0) AS value_paise FROM rental_orders o "
                 + "WHERE o.rental_day BETWEEN ? AND ? GROUP BY o.status ORDER BY orders DESC", rentalDays));
         out.put("collectedByDay", rows("""
@@ -80,7 +80,7 @@ public class AdminReports {
                 + PAID_ORDER + " AND o.rental_day BETWEEN ? AND ? GROUP BY o.channel, o.plan ORDER BY value_paise DESC", rentalDays));
         out.put("topFarmers", rows("""
                 SELECT f.id AS farmer_id, f.name AS farmer_name, f.village, COUNT(*) AS orders, COALESCE(SUM(o.total_paise), 0) AS value_paise
-                FROM rental_orders o JOIN temp_farmers f ON f.id = o.farmer_id
+                FROM rental_orders o JOIN farmer_directory f ON f.id = o.farmer_id
                 WHERE """ + PAID_ORDER + " AND o.rental_day BETWEEN ? AND ? GROUP BY f.id, f.name, f.village ORDER BY value_paise DESC LIMIT 10", rentalDays));
         Long paid = one("SELECT COUNT(*) FROM rental_orders o WHERE " + PAID_ORDER + " AND CAST(o.created_at AS DATE) BETWEEN ? AND ?", rentalDays);
         Long lost = one("SELECT COUNT(*) FROM rental_orders o WHERE o.status IN ('EXPIRED','REFUND_DUE') AND CAST(o.created_at AS DATE) BETWEEN ? AND ?", rentalDays);

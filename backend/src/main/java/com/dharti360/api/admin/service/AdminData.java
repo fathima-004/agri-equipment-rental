@@ -29,8 +29,9 @@ public class AdminData {
         TABLES.put("farmers", new String[]{"Farmer profiles", "People", ""});
         TABLES.put("operators", new String[]{"Operator profiles", "People", ""});
         TABLES.put("sarpanches", new String[]{"Sarpanch profiles", "People", ""});
-        TABLES.put("temp_farmers", new String[]{"Farmer registry (phone + app)", "People", ""});
-        TABLES.put("farmer_portal_links", new String[]{"App ↔ registry links", "People", ""});
+        TABLES.put("farmer_directory", new String[]{"Farmer register", "People", ""});
+        TABLES.put("sarpanch_group_members", new String[]{"Sarpanch groups", "People", ""});
+        TABLES.put("group_bookings", new String[]{"Group bookings", "Orders and money", ""});
         TABLES.put("equipment_types", new String[]{"Equipment catalogue", "Fleet", ""});
         TABLES.put("temp_machines", new String[]{"Fleet units", "Fleet", ""});
         TABLES.put("operator_equipment", new String[]{"Vehicle details", "Fleet", ""});
@@ -56,7 +57,7 @@ public class AdminData {
             SELECT o.id AS order_id, o.created_at, o.rental_day, o.farmer_id, f.name AS farmer_name, f.village,
                    m.type AS machine_type, o.machine_id, o.plan, o.channel, o.status, o.total_paise,
                    COALESCE((SELECT SUM(p.amount_paise) FROM payments p WHERE p.order_id = o.id AND p.status = 'SUCCEEDED'), 0) AS paid_paise
-            FROM rental_orders o JOIN temp_farmers f ON f.id = o.farmer_id JOIN temp_machines m ON m.id = o.machine_id""";
+            FROM rental_orders o JOIN farmer_directory f ON f.id = o.farmer_id JOIN temp_machines m ON m.id = o.machine_id""";
     private static final Map<String, Filter> ORDER_FILTERS = Map.of(
             "farmer", new Filter("farmer_name", Mode.LIKE), "farmerId", new Filter("farmer_id", Mode.EQ),
             "village", new Filter("village", Mode.LIKE), "type", new Filter("machine_type", Mode.EQ),
@@ -69,7 +70,7 @@ public class AdminData {
                    p.order_id, o.farmer_id, f.name AS farmer_name, m.type AS machine_type, o.machine_id, o.rental_day,
                    p.instalment_no, p.instalments, p.amount_paise, p.currency, p.status, p.provider, p.method,
                    p.provider_payment_id, p.reference
-            FROM payments p JOIN rental_orders o ON o.id = p.order_id JOIN temp_farmers f ON f.id = o.farmer_id
+            FROM payments p JOIN rental_orders o ON o.id = p.order_id JOIN farmer_directory f ON f.id = o.farmer_id
             JOIN temp_machines m ON m.id = o.machine_id""";
     private static final Map<String, Filter> PAYMENT_FILTERS = Map.ofEntries(
             Map.entry("farmer", new Filter("farmer_name", Mode.LIKE)), Map.entry("farmerId", new Filter("farmer_id", Mode.EQ)),

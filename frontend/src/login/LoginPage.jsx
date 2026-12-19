@@ -10,6 +10,7 @@ import { StaffApp } from '../staff/StaffApp';
 import { FarmerApp } from '../farmer-portal/FarmerApp';
 import { OperatorApp } from '../operator-portal/OperatorApp';
 import { AdminApp } from '../admin-workspace/AdminApp';
+import { SarpanchApp } from '../sarpanch-portal/SarpanchApp';
 import { readFarmerFields } from '../farmer/components/FarmerFields';
 import { readSarpanchFields } from '../sarpanch/SarpanchFields';
 import { readOperatorFields } from '../operator/OperatorFields';
@@ -152,6 +153,10 @@ export default function LoginPage() {
 
   if (account && account.role === 'ADMIN') {
     return <AdminApp account={account} onSignOut={signOut} busy={busy}/>;
+  }
+
+  if (account && account.role === 'SARPANCH') {
+    return <SarpanchApp account={account} onSignOut={signOut} busy={busy}/>;
   }
 
   if (account && account.role === 'OPERATOR') {

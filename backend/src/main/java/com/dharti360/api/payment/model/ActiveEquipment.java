@@ -23,11 +23,11 @@ public class ActiveEquipment {
     @Column(length = 10)
     private String farmerId;
     // Farmer details are read from temp_farmers, not copied into this table.
-    @Formula("(SELECT f.name FROM temp_farmers f WHERE f.id = farmer_id)")
+    @Formula("(SELECT f.name FROM farmer_directory f WHERE f.id = farmer_id)")
     private String farmerName;
-    @Formula("(SELECT f.phone FROM temp_farmers f WHERE f.id = farmer_id)")
+    @Formula("(SELECT f.phone FROM farmer_directory f WHERE f.id = farmer_id)")
     private String farmerPhone;
-    @Formula("(SELECT f.village FROM temp_farmers f WHERE f.id = farmer_id)")
+    @Formula("(SELECT f.village FROM farmer_directory f WHERE f.id = farmer_id)")
     private String village;
     @Column(nullable = false)
     private LocalDate rentalDay;

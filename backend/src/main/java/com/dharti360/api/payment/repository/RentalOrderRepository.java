@@ -8,6 +8,7 @@ import java.time.Instant;
 import java.util.*;
 
 public interface RentalOrderRepository extends JpaRepository<RentalOrder, Long> {
+    List<RentalOrder> findByGroupBookingIdOrderById(Long groupBookingId);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select o from RentalOrder o where o.id = :id")
     Optional<RentalOrder> lock(@Param("id") Long id);
