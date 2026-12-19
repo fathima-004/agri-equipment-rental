@@ -4,19 +4,35 @@ import { Brand } from './components/Brand';
 import { GoogleButton } from './components/GoogleButton';
 import { RolePicker, roles } from './components/RolePicker';
 import { AdminPortal } from './components/AdminPortal';
+import { RoleSignup } from './components/RoleSignup';
 
 const labels = { FARMER: 'Farmer', SARPANCH: 'Sarpanch', OPERATOR: 'Operator', STAFF: 'Staff', ADMIN: 'Admin' };
+
+function roleFromPath() {
+  const slug = location.pathname.match(/^\/signup\/([^/]+)\/?$/)?.[1];
+  return roles.find(item => item.value.toLowerCase() === slug)?.value || null;
+}
+
+function signupPath(role) {
+  return role ? '/signup/' + role.toLowerCase() : '/';
+}
 
 export default function LoginPage() {
   const admin = location.pathname.startsWith('/admin');
   const [account, setAccount] = useState(null);
-  const [role, setRole] = useState(null);
+  const [role, setRole] = useState(roleFromPath);
   const [profile, setProfile] = useState(null);
   const [name, setName] = useState('');
   const [googleEnabled, setGoogleEnabled] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const onPopState = () => { setRole(roleFromPath()); setError(''); };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -40,7 +56,10 @@ export default function LoginPage() {
           setProfile(pending);
           setName(pending.name || '');
           const stored = sessionStorage.getItem('signupRole');
-          if (roles.some(item => item.value === stored)) setRole(stored);
+          if (roles.some(item => item.value === stored)) {
+            setRole(stored);
+            history.replaceState({}, '', signupPath(stored));
+          }
           sessionStorage.removeItem('signupRole');
         } else if (result) {
           setError(result === 'denied' ? 'This account cannot sign in through this portal. Contact your administrator if you need access.' : 'Google sign-in could not complete. Please try again.');
@@ -69,10 +88,12 @@ export default function LoginPage() {
   }
 
   function chooseRole(value) {
-    if (profile) { setRole(value); sessionStorage.setItem('signupRole', value); }
-    else beginGoogle(value);
+    setRole(value);
+    setError('');
+    if (value) sessionStorage.setItem('signupRole', value);
+    else sessionStorage.removeItem('signupRole');
+    history.pushState({}, '', signupPath(value));
   }
-
   async function register(event) {
     event.preventDefault();
     setBusy(true); setError('');
@@ -81,6 +102,7 @@ export default function LoginPage() {
       sessionStorage.removeItem('signupRole');
       setProfile(null);
       setRole(null);
+      history.replaceState({}, '', '/');
     } catch (failure) { setError(failure.message); }
     finally { setBusy(false); }
   }
@@ -90,6 +112,8 @@ export default function LoginPage() {
     try {
       await auth.logout();
       setAccount(null); setProfile(null); setRole(null); setName(''); setError('');
+      sessionStorage.removeItem('signupRole');
+      if (!admin) history.replaceState({}, '', '/');
     } catch (failure) { setError(failure.message); }
     finally { setBusy(false); }
   }
@@ -113,21 +137,18 @@ export default function LoginPage() {
             {account.role === 'FARMER' && <p className="verification-status">Identity verification pending</p>}
             <button className="primary-button" type="button" disabled={busy} onClick={signOut}>Sign out</button>
           </div>
+        ) : role && !admin ? (
+          <RoleSignup role={role} profile={profile} name={name} onNameChange={event => setName(event.target.value)}
+            onBack={() => chooseRole(null)} onGoogle={() => beginGoogle(role)} onRegister={register}
+            onSignOut={signOut} busy={busy} googleEnabled={googleEnabled}/>
         ) : profile ? (
           <>
-            {role && <button type="button" className="back-button" onClick={() => setRole(null)}>← Choose another role</button>}
-            <h1>{role ? 'Create your account' : 'Choose your role'}</h1>
-            <p className="intro">{role ? 'Register as a ' + labels[role].toLowerCase() : 'How will you use Dharti360?'}</p>
+            <h1>Choose your role</h1>
+            <p className="intro">How will you use Dharti360?</p>
             <div className="google-profile">{profile.email}</div>
-            {!role ? <RolePicker selected={role} onSelect={chooseRole}/> :
-              <form className="registration-form" onSubmit={register}>
-                <label className="field">Full name<input required maxLength={100} autoComplete="name" value={name} onChange={event => setName(event.target.value)}/></label>
-                {role === 'FARMER' && <div className="verification-note"><strong>Identity verification</strong><p>Government document verification is pending integration. You can create your profile now.</p></div>}
-                <button className="primary-button" disabled={busy}>{busy ? 'Please wait…' : 'Create account'}<span aria-hidden="true">→</span></button>
-              </form>}
+            <RolePicker selected={role} onSelect={chooseRole}/>
             <div className="form-footer"><button type="button" className="text-button" onClick={signOut}>Use another account</button></div>
-          </>
-        ) : (
+          </>        ) : (
           <>
             <h1>{admin ? 'Admin sign in' : 'Welcome back'}</h1>
             <p className="intro">{admin ? 'Use your authorized Google account.' : 'Sign in securely with your Google account.'}</p>

@@ -65,3 +65,6 @@ h1 { font-size:clamp(2rem,3.5vw,2.8rem); letter-spacing:-.05em; line-height:1.1;
 .verification-note { padding:.85rem; background:#eef6f4; border:1px solid #c6ded8; border-radius:8px; font-size:.84rem; }
 .verification-note p { margin:.35rem 0 0; color:var(--muted); line-height:1.5; }
 .verification-status { color:var(--teal)!important; font-size:.85rem; }
+.signup-role-heading { display:flex; align-items:center; gap:.75rem; color:var(--muted); font-size:.86rem; margin-bottom:1.1rem; }
+.signup-role-heading .role-icon { width:42px; height:42px; }
+.google-button + .verification-note, .config-note + .verification-note { margin-top:1.15rem; }
