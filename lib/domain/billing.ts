@@ -56,6 +56,7 @@ export function toolDays(start: Date, due: Date, received: Date) {
 }
 
 export function jobCharge(mode: string, rate: number, hours: Prisma.Decimal, acres: Prisma.Decimal) {
+  if (mode !== "HOUR" && mode !== "ACRE") throw new Error("invalid_field_rate");
   const units = mode === "HOUR" ? hours.mul(4).round().div(4) : acres;
   return BigInt(units.mul(rate).toFixed(0));
 }

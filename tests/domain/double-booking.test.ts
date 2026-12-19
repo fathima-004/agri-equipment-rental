@@ -64,7 +64,8 @@ test("both neighbours checked, exact travel accepted and failed insertion rolled
   const base = (await now()).getTime() + 86400000;
   const at = (minutes: number) => new Date(base + minutes * 60000);
   async function reserve(village_id: string, start: number, end: number) {
-    const booking = await requestBooking({ farmer_id: "farmer-1", village_id, equipment: "Tractor",
+    const farmer_id = village_id === "Rampur" ? "farmer-1" : "farmer-2";
+    const booking = await requestBooking({ farmer_id, field_id: "field-" + farmer_id, village_id, equipment: "Tractor",
       deadline: at(300), terms: { mode: "HOUR", rate: 100000, deposit: 0 } });
     ids.push(booking.id);
     return confirmBooking(booking.id, { resources: [resource], start: at(start), end: at(end) });

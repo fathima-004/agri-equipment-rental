@@ -10,7 +10,7 @@ test("child keeps the rate agreed at confirmation", async t => {
   const start = new Date((await now()).getTime() + 86400000);
   const end = new Date(start.getTime() + 3600000);
   const child = await requestBooking({ farmer_id: "farmer-1", group_id: group.id,
-    equipment: "Seed drill", village_id: "Rampur", deadline: end,
+    equipment: "Seed drill", field_id: "field-farmer-1", village_id: "Rampur", deadline: end,
     terms: { mode: "ACRE", rate: 90000, deposit: 0 } });
   t.after(async () => {
     await db.resource_reservation.deleteMany({ where: { booking_id: child.id } });

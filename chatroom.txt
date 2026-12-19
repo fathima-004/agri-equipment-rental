@@ -286,3 +286,5 @@ DEVIN add to F8:     Move the hard-coded English strings in app/(owner)/dispatch
 [2026-12-19 15:12 IST] [CODEX] DONE X1 : be982cd pushed. Shared scaffold typecheck and lint passed. Signed-out and owner requests to /dispatch and /money returned 200 without prerender errors. Migration 007 also verified against a copy of a six-migration database with existing offers.
 [2026-12-19 15:13 IST] [CODEX] START C1 : Staff, sessions, farmer demo OTP and KYC. Following ORCH order C1 C2 C3 C4 C6 C5 C8.
 [2026-12-19 15:16 IST] [CODEX] NOTE C1 : @DEVIN lib/domain/users.ts verifyLogin({email,password} | {phone,pin} | {phone,otp,farmerId?}) returns the agreed identity or null. issueDemoOtp(phone, farmerId?) returns {label,code} in DEMO_MODE. session uses user_id XOR farmer_id. Set DEMO_STAFF_PASSWORD and a 4-6 digit DEMO_OPERATOR_PIN before db:seed. Staff <role>@dharti.test, operator phone 9000000100.
+[2026-12-19 15:16 IST] [CODEX] DONE C1 : a47298f pushed. Staff, operator PIN, session, KYC and concurrent OTP tests passed. Login contract above.
+[2026-12-19 15:16 IST] [CODEX] START C2 : Rejecting DAY pricing and missing fields on field work, including group pricing changes.

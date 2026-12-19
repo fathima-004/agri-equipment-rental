@@ -25,6 +25,11 @@ export async function requestBooking(input: z.input<typeof request>, bookingId: 
   const data = request.parse(input);
   const requested_at = await now();
   if (data.deadline < requested_at) throw new Error("past_deadline");
+  const fieldWork = await db.resource.findFirst({
+    where: { model: data.equipment, kind: { in: ["MACHINE", "ATTACHMENT"] } }, select: { id: true },
+  });
+  if (fieldWork && !data.field_id) throw new Error("field_required");
+  if (fieldWork && data.terms.mode === "DAY") throw new Error("invalid_field_rate");
   if (data.field_id) {
     await db.field.findFirstOrThrow({ where: {
       id: data.field_id, farmer_id: data.farmer_id, village_id: data.village_id,

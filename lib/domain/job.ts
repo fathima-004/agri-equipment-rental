@@ -19,6 +19,8 @@ export async function startJob(booking_id: string, machine_id: string, operator_
     const booking = await lockBooking(tx, booking_id);
     const prior = await tx.job.findUnique({ where: { id: key } });
     if (prior && prior.booking_id === booking_id && prior.machine_id === machine_id && prior.operator_id === operator_id) return prior;
+    if (!booking.field_id) throw new Error("field_required");
+    if (terms.parse(booking.terms).mode === "DAY") throw new Error("invalid_field_rate");
     const started_at = await now(tx);
     for (const [resource_id, kind] of [[machine_id, "MACHINE"], [operator_id, "OPERATOR"]]) {
       await tx.resource_reservation.findFirstOrThrow({ where: {
@@ -43,7 +45,8 @@ export async function finishJob(jobId: string, input: z.input<typeof finishInput
     const job = await tx.job.findUniqueOrThrow({ where: { id: jobId } });
     if (job.finished_at) return tx.invoice.findUnique({ where: { booking_id } });
     const price = terms.parse(booking.terms);
-    const field = await tx.field.findUniqueOrThrow({ where: { id: booking.field_id ?? "" } });
+    if (!booking.field_id) throw new Error("field_required");
+    const field = await tx.field.findUniqueOrThrow({ where: { id: booking.field_id } });
     const prior = await tx.job.aggregate({ where: { booking_id }, _sum: { acres_done: true } });
     const done = new Prisma.Decimal(data.acres).add(prior._sum.acres_done ?? 0);
     const elapsed = new Prisma.Decimal(data.end).sub(job.meter_start);
