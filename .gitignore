@@ -15,4 +15,5 @@ uploads/
 .idea/
 .vscode/
 
-**/data/
+/backend/data/
+/data/
