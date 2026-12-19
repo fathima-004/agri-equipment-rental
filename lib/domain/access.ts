@@ -14,7 +14,7 @@ export async function ownerLogin(form: FormData) {
   const secret = process.env.OWNER_ACCESS_KEY;
   const entered = String(form.get("key") ?? "");
   if (!secret || !timingSafeEqual(Buffer.from(sign("login", secret)), Buffer.from(sign("login", entered)))) {
-    throw new Error("Invalid owner access key");
+    throw new Error("unauthorized");
   }
   const expiry = String(Date.now() + 3600000);
   (await cookies()).set("dharti-owner", expiry + "." + sign(expiry, secret), {
