@@ -34,9 +34,13 @@ model booking {
   field                field?                 @relation(fields: [field_id, farmer_id], references: [id, farmer_id], onDelete: NoAction, onUpdate: NoAction)
   group_agreement      group_agreement?       @relation(fields: [group_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   village              village                @relation(fields: [village_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  invoice              invoice?
   job                  job[]
   journal_entry        journal_entry[]
+  outbox               outbox[]
+  rental               rental?
   resource_reservation resource_reservation[]
+  tool_offer           tool_offer?
 }
 
 model booking_transition {
@@ -60,6 +64,7 @@ model farmer {
   phone         String
   family_member Boolean   @default(false)
   village_id    String
+  id_last_four  String?
   booking       booking[]
   village       village   @relation(fields: [village_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   field         field[]
@@ -107,15 +112,46 @@ model intake_event {
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model invoice {
+  booking_id   String         @id
+  issued_at    DateTime       @db.Timestamptz(6)
+  due_at       DateTime       @db.Timestamptz(6)
+  total        BigInt
+  paid         BigInt         @default(0)
+  disputed     Boolean        @default(false)
+  booking      booking        @relation(fields: [booking_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  invoice_line invoice_line[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model invoice_line {
+  id         Int     @id @default(autoincrement())
+  booking_id String
+  label      String
+  job_id     String?
+  amount     BigInt
+  invoice    invoice @relation(fields: [booking_id], references: [booking_id], onDelete: NoAction, onUpdate: NoAction)
+  job        job?    @relation(fields: [job_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model job {
-  id          String   @id
-  booking_id  String
-  machine_id  String
-  meter_start Decimal  @db.Decimal(10, 2)
-  meter_end   Decimal? @db.Decimal(10, 2)
-  acres_done  Decimal? @db.Decimal(6, 2)
-  booking     booking  @relation(fields: [booking_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  resource    resource @relation(fields: [machine_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  id                                 String         @id
+  booking_id                         String
+  machine_id                         String
+  meter_start                        Decimal        @db.Decimal(10, 2)
+  meter_end                          Decimal?       @db.Decimal(10, 2)
+  acres_done                         Decimal?       @db.Decimal(6, 2)
+  operator_id                        String?
+  pause_minutes                      Int            @default(0)
+  pause_reason                       String?
+  started_at                         DateTime?      @db.Timestamptz(6)
+  finished_at                        DateTime?      @db.Timestamptz(6)
+  evidence                           Json?
+  invoice_line                       invoice_line[]
+  booking                            booking        @relation(fields: [booking_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  resource_job_machine_idToresource  resource       @relation("job_machine_idToresource", fields: [machine_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  resource_job_operator_idToresource resource?      @relation("job_operator_idToresource", fields: [operator_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 }
 
 model journal_entry {
@@ -139,15 +175,46 @@ model ledger_line {
   @@index([entry_id], map: "entry_lines")
 }
 
+model outbox {
+  id           String    @id
+  kind         String
+  booking_id   String?
+  body         Json
+  scheduled_at DateTime  @db.Timestamptz(6)
+  sent_at      DateTime? @db.Timestamptz(6)
+  booking      booking?  @relation(fields: [booking_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model rental {
+  booking_id       String    @id
+  asset_id         String
+  template_version Int
+  handed_at        DateTime  @db.Timestamptz(6)
+  due_at           DateTime  @db.Timestamptz(6)
+  received_at      DateTime? @db.Timestamptz(6)
+  deposit          BigInt
+  refund           BigInt?
+  damage           BigInt?
+  decision         String?
+  reviewer         String?
+  resource         resource  @relation(fields: [asset_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  booking          booking   @relation(fields: [booking_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model resource {
-  id                   String                 @id
-  kind                 String
-  model                String
-  engine_hours         Decimal                @default(0) @db.Decimal(10, 2)
-  next_service_at      Decimal?               @db.Decimal(10, 2)
-  job                  job[]
-  resource_reservation resource_reservation[]
+  id                            String                 @id
+  kind                          String
+  model                         String
+  engine_hours                  Decimal                @default(0) @db.Decimal(10, 2)
+  next_service_at               Decimal?               @db.Decimal(10, 2)
+  quarantined                   Boolean                @default(false)
+  job_job_machine_idToresource  job[]                  @relation("job_machine_idToresource")
+  job_job_operator_idToresource job[]                  @relation("job_operator_idToresource")
+  rental                        rental[]
+  resource_reservation          resource_reservation[]
+  tool_offer                    tool_offer[]
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -166,6 +233,17 @@ model resource_reservation {
   resource      resource @relation(fields: [resource_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@id([booking_id, resource_id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model tool_offer {
+  booking_id       String   @id
+  asset_id         String
+  offered_at       DateTime @db.Timestamptz(6)
+  offer_expires_at DateTime @db.Timestamptz(6)
+  status           String   @default("OPEN")
+  resource         resource @relation(fields: [asset_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  booking          booking  @relation(fields: [booking_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.

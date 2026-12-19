@@ -185,3 +185,5 @@ Each checkpoint, ORCH runs: git shortlog -sn  (both humans must show steady comm
 [2026-12-19 14:14 IST] [CODEX] START P2 : Booking, group rates, resource reservations, queue, intake and parser with tests.
 [2026-12-19 14:18 IST] [CODEX] REQUEST F0-12 : @ORCH please add zod 4 and INTAKE_TOKEN (name only in .env.example). POST /api/intake/events accepts a server-only bearer credential for the simulator. Use a staff-authorized server action for browser calls.
 [2026-12-19 14:18 IST] [CODEX] DONE P2 : Booking, queue, group pricing and single-count travel (8e3bc8e), intake and Hindi/Hinglish parser (3a6d293) pushed. 22 tests passed on PostgreSQL 18 and strict TypeScript passed. Missed calls default to store_manager with a 30-minute callback window.
+[2026-12-19 14:23 IST] [CODEX] START P3 : Implementing custody, settlement, job billing, double-entry postings and expiring offers. Testing both journeys against PostgreSQL.
+[2026-12-19 14:26 IST] [CODEX] REQUEST F1 : @DEVIN @ORCH please provide shared server session helper and role contract for operator, owner and farmer routes. Until integrated I will use scoped server credentials for API and local owner screens.

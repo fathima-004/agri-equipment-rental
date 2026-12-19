@@ -67,20 +67,26 @@ async function travel(tx: Prisma.TransactionClient, origin: string, destination:
 }
 
 export async function confirmBooking(bookingId: string, input: z.input<typeof slot>) {
-  const { resources, start, end } = slot.parse(input);
-  return db.$transaction(async tx => {
+  return db.$transaction(tx => reserve(tx, bookingId, input));
+}
+
+export async function reserve(tx: Prisma.TransactionClient, bookingId: string, input: z.input<typeof slot>, held = false) {
+    const { resources, start, end } = slot.parse(input);
     if (start < await now(tx)) throw new Error("past_booking");
     const booking = await tx.booking.update({
-      where: { id: bookingId, state: "REQUESTED" },
+      where: { id: bookingId, state: held ? "HELD" : "REQUESTED" },
       data: { state: "CONFIRMED", estimated_start: start, estimated_end: end },
     });
     // Serialize changes even on an empty timeline, locking shared resources in ID order.
     const locked = await tx.$queryRaw<{ id: string; model: string }[]>`
-      SELECT id, model FROM resource WHERE id IN (${Prisma.join(resources)}) ORDER BY id FOR UPDATE`;
+      SELECT id, model FROM resource WHERE id IN (${Prisma.join(resources)}) AND NOT quarantined ORDER BY id FOR UPDATE`;
     if (locked.length !== resources.length || !locked.some(r => r.model === booking.equipment)) {
       throw new Error("invalid_resources");
     }
     for (const resource of locked) {
+      if (await tx.tool_offer.count({ where: { asset_id: resource.id, status: "OPEN", booking_id: { not: bookingId } } })) {
+        throw new Error("asset_offered");
+      }
       const where = { resource_id: resource.id, state: { in: ["HELD", "CONFIRMED", "ACTIVE"] } };
       const include = { booking: { select: { village_id: true } } };
       const previous = await tx.resource_reservation.findFirst({
@@ -104,5 +110,4 @@ export async function confirmBooking(bookingId: string, input: z.input<typeof sl
         VALUES (${bookingId}, ${resource.id}, ${start}, ${end}, ${inbound}, 0, 'CONFIRMED')`;
     }
     return booking;
-  });
 }
