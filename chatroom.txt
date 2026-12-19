@@ -1,0 +1,175 @@
+=====================================================================
+ DHARTI360 · TEAM 21 · AGENT CHATROOM
+ Every agent: READ THIS WHOLE FILE AND README.md BEFORE DOING ANYTHING.
+=====================================================================
+
+---------------------------------------------------------------------
+ 0. RULES (all agents, all humans)
+---------------------------------------------------------------------
+R1  Before starting work:  git pull --rebase  then read this file top to bottom.
+R2  Do ONLY tasks assigned to your AGENT-ID on the TASK BOARD (section 3).
+    Need something outside your tasks? Append a REQUEST line to the LOG.
+R3  Edit ONLY the files and folders your agent owns (section 2).
+    A shared file (package.json, package-lock.json) gets its own commit:
+    pull, change, commit, push right away.
+R4  This file is updated in ONE way only: APPEND new lines at the very
+    bottom of the LOG (section 4). Never edit or delete existing lines.
+    Only ORCH edits sections 0-3. Merges are automatic (.gitattributes
+    sets chatroom.txt to merge=union), so appending never conflicts.
+R5  Log format, one line per entry:
+      [YYYY-MM-DD HH:MM IST] [AGENT-ID] <TYPE> <task-id> : <message>
+    TYPE = START | DONE | BLOCKED | REQUEST | QUESTION | ANSWER | NOTE
+    Example:
+      [2026-12-20 10:15 IST] [CODEX] DONE P1 : schema + exclusion migration pushed (a1b2c3d), tests green
+R6  Log START when you begin a task and DONE when it's pushed, with the
+    commit hash. Use BLOCKED immediately if stuck for more than 15 minutes.
+R7  Git:
+    - Commit small, one feature or fix per commit.
+    - Messages: feat(module): ... / fix(...) / test(...) / chore(...)
+    - git pull --rebase before EVERY push. Never force-push main.
+    - CODEX commits as Pankaj (his git identity). ORCH commits as Fathima.
+    - DEVIN never pushes to main. It works on branch devin/<task-id>-<slug>,
+      opens a PR and logs DONE. ORCH reviews it, squash-merges it locally
+      under Fathima's identity once she has read it, and deletes the branch.
+      At submission only `main` exists (hackathon rule).
+R8  Merge conflict procedure:
+    a) chatroom.txt: union merge handles it. If anything is left over, keep BOTH sides.
+    b) A file you own: keep your version, re-run the tests.
+    c) A file you DON'T own: STOP. Take THEIR version (git checkout --theirs)
+       and log a REQUEST to the owner.
+    d) package-lock.json: take theirs, run npm install, commit
+       "chore: regenerate lockfile".
+    e) Never resolve a conflict by deleting someone else's code.
+R9  Humans must understand every line before it merges (Odoo guideline).
+    Agents explain non-obvious code in the PR or commit body.
+R10 Hackathon rules: product code is written only during the event,
+    unless the mentors confirm that pre-event setup code is allowed
+    (task F0-6). Phase 0 is setup and learning only.
+R11 No secrets in git. Use .env (ignored) and .env.example (names only).
+R12 The plan is README.md. If a task conflicts with it, log a QUESTION and don't guess.
+
+---------------------------------------------------------------------
+ 1. ROSTER
+---------------------------------------------------------------------
+AGENT-ID  WHO / TOOL                   MACHINE                                   STRENGTHS / LIMITS
+ORCH      Claude Code (Claude Pro),    Fathima's laptop: Lenovo, i5-1135G7       Orchestrator. Reviews and merges, tricky
+          on Fathima's laptop          4C/8T, 16 GB RAM, Intel Iris Xe (no GPU)  integration, vision pipeline (paired with
+                                       Throttles on battery: keep it plugged in. Fathima). Pro usage is limited, so it is
+                                                                                 saved for review, vision and fixes.
+DEVIN     Devin (Max plan),            Its own cloud VM                          The heavy builder. Well-scoped UI screens
+          Fathima's account                                                      and components on branch + PR. Fully
+                                                                                 autonomous, so tasks must be precise.
+CODEX     Codex / ChatGPT Plus,        Pankaj's PC: RTX 3060 GPU                 Backend: schema, SQL, domain logic, API,
+          Pankaj's account             (specs to confirm: CPU, RAM)              tests. Runs in Pankaj's repo with his git
+                                                                                 identity.
+FATHIMA   Human                        laptop above                              Owns UI, counter, video, operator, dashboard.
+                                                                                 Must be able to explain the vision code.
+PANKAJ    Human                        RTX 3060 PC                               Owns DB, domain, dispatch, money. Must be
+                                                                                 able to explain constraints and the ledger.
+
+Machine roles:
+- PANKAJ's PC = DEMO SERVER: Postgres in Docker, the app over HTTPS
+  (mkcert), phones on its hotspot. It is the stronger machine.
+- FATHIMA's laptop = dev machine: native PostgreSQL 16, because Docker
+  Desktop is heavy on 16 GB with an i5.
+- The RTX 3060 is NOT required by the plan. It is only for the stretch
+  goal (local Whisper voice notes) and faster Python fallback runs.
+
+---------------------------------------------------------------------
+ 2. FILE OWNERSHIP (prevents merge conflicts)
+---------------------------------------------------------------------
+CODEX / PANKAJ:
+  prisma/**  (schema.prisma, migrations/** including raw SQL, seed/**)
+  lib/domain/**   lib/parser/**   lib/db.ts   lib/clock.ts
+  app/api/**
+  app/(owner)/dispatch/**   app/(owner)/money/**   app/(admin)/**
+  tests/domain/**  tests/api/**
+ORCH / FATHIMA:
+  lib/vision/**   app/(counter)/inspect/**   app/(owner)/break-it/**
+  app/proof/**    tests/vision/**   chatroom.txt sections 0-3
+DEVIN (via PR, merged by ORCH):
+  app/layout.tsx   app/(auth)/**   components/**   messages/**
+  app/(counter)/** (except inspect/)   app/(operator)/**
+  app/(owner)/dashboard/**   app/(store)/inbox/**   lib/i18n/**
+SHARED (separate commit each time, per R3):
+  package.json  package-lock.json  next.config.*  tailwind.config.*
+  .env.example  README.md (ORCH only)
+
+Schema changes: ONLY CODEX edits prisma/. Others log a REQUEST, e.g.
+  "REQUEST P2 : need column rental.offer_expires_at timestamptz".
+
+---------------------------------------------------------------------
+ 3. TASK BOARD  (ORCH maintains it. Status changes go in the LOG, not here.)
+---------------------------------------------------------------------
+PHASE 0: NOW UNTIL THE EVENT (setup and learning only, no product code)
+ID     OWNER          TASK                                                        DONE WHEN
+F0-1   ORCH           Create chatroom.txt, .gitattributes, agent prompts           pushed  (done 19 Dec)
+F0-2   FATHIMA        Log in to Devin, connect GitHub repo                         Devin can read README.md
+                      fathima-004/agri-equipment-rental
+F0-3   FATHIMA+ORCH   Install PostgreSQL 16 (native) + mkcert on the laptop        psql works, mkcert -install done
+F0-4   PANKAJ         Accept repo invite; git config user.name/email;              LOG line with CPU/RAM/OS
+                      git config pull.rebase true; install Docker Desktop;
+                      docker pull postgres:16 and node:22; install mkcert;
+                      post PC specs in the LOG
+F0-5   PANKAJ+CODEX   Set up Codex in the repo; dry run: "summarise README.md     Codex summary posted in the LOG
+                      and list P-tasks"
+F0-6   FATHIMA        Ask mentors on Discord: (a) is pre-event setup/boilerplate   answers logged as ANSWER F0-6
+                      allowed? (b) are AI coding tools allowed? (c) event date,
+                      times and length
+F0-7   FATHIMA        Shoot vision fixtures: one sprayer (or a stand-in object)    3 clip sets saved OUTSIDE the
+                      on a FIXED stand, plain printed background, same light:      repo, under
+                      (1) clean checkout (2) return with tape "crack"              ~/Videos/dharti-fixtures
+                      (3) return with only the old scratch. 4 steps each, 3-8 s
+F0-8   PANKAJ         Learn and be able to explain: exclusion constraints,        explains each to Fathima
+                      btree_gist, tstzrange '[)', double-entry ledger,             in 2 minutes
+                      deferred constraint triggers, outbox pattern
+                      (use ChatGPT to quiz you)
+F0-9   FATHIMA        Learn and be able to explain: ORB keypoints, RANSAC,         explains each to Pankaj
+                      homography warp, absdiff + threshold + morphology,
+                      Laplacian blur score (use Claude to quiz you)
+F0-10  DEVIN          SPIKE (sandbox, NOT this repo): minimal Next.js page that    findings + gotchas posted
+                      loads OpenCV.js locally (no CDN) in a Web Worker and runs    in the LOG (bundle size, load
+                      ORB + findHomography on two images                           time, API names)
+F0-11  PANKAJ         Demo phones: install the mkcert root CA on the 2 demo        camera opens on https://<pc-ip>
+                      phones (Android preferred) and test the camera on a          on both phones
+                      throwaway HTTPS page from the PC
+F0-12  ORCH           After F0-6: if setup code is allowed, scaffold Next.js +     ORCH logs DONE
+                      Prisma + folders; otherwise prepare the exact commands
+                      to run at hour 0
+
+PHASE 1: EVENT DAY (hours from the start; see README "Delivery")
+ID   HOURS   OWNER         TASK
+P1   0-3     CODEX         Schema + raw SQL migrations (exclusion w/ travel both sides, service trigger,
+                           frozen terms, ledger balance, transitions), app_clock + now(), base fixtures
+F1   0-3     DEVIN         App shell, Odoo-style tokens, shadcn data-table, role logins, hi/en +
+                           one Zod error map, role menus, bottom tab bar
+F2   0-3     ORCH          mkcert HTTPS dev server + camera test page on a real phone; merge F1
+P2   3-5     CODEX         Booking + reservation txn (travel from previous job), group agreements, queue,
+                           intake API, parser · tests: double-booking, parser, group-rate
+F3   3-5     FATHIMA+ORCH  lib/vision: quality gate, ORB align, diff, box, old-mark mask, run on the F0-7
+                           fixtures. HOUR 5 CHECKPOINT: pass + suspected, or switch to the fallback
+F4   3-5     DEVIN         Counter UI: QR scan, guided capture recorder (one clip per step, template-driven)
+P3   5-8     CODEX         Rental custody, money rules, settlement, ledger postings, waitlist w/ expiry
+                           · tests: ledger, money-rules, job-billing, idempotency, validation
+F5   5-8     ORCH          Return comparison screen wired to lib/vision; staff decision → rate card
+F6   5-8     DEVIN         Operator job sheet (meter photos, pause, acres, OTP), localStorage draft + retry
+P4   8       CODEX         HOUR 8 CHECKPOINT → season seed (~300 bookings via domain functions)
+P5   8-11    CODEX         Dispatch board + Move, rain day, breakdown, straw reaper, diesel anomaly query
+                           · tests: rain-day, service-block
+F7   8-11    DEVIN         Owner dashboard + drill-down + SSE (start on journey data, then the seed)
+P6   11-13   CODEX         Payments, reminders, subsidy, EMI, operator pay, complaints · test: permissions
+F8   11-13   DEVIN         Inbox UI, diesel-flag display, phone polish
+F9   11-13   ORCH          Try-to-break-it panel, proof QR on bills; vision tests
+X1   13-14   ALL           Run all tests and fix; 15-min hallway test; git shortlog -sn check
+X2   14      ALL           FEATURE FREEZE, then record a full backup demo
+X3   14-16   HUMANS        Rehearse twice, record the submission video, final push, submit repo link
+
+Checkpoints (ORCH posts the result in the LOG): hours 3, 5, 8, 11, 14.
+Each checkpoint, ORCH runs: git shortlog -sn  (both humans must show steady commits).
+
+---------------------------------------------------------------------
+ 4. LOG  (APPEND ONLY. Newest at the bottom. Never edit lines above.)
+---------------------------------------------------------------------
+[2026-12-19 15:00 IST] [ORCH] NOTE F0-1 : chatroom created. Plan = README.md (scored 93/100 vs Odoo guidelines). Phase 0 = setup + learning only until mentors answer F0-6.
+[2026-12-19 15:00 IST] [ORCH] NOTE F0-1 : Fathima's laptop has no Docker/mkcert/psql yet (F0-3). Pankaj's PC is the planned demo server (F0-4, F0-11).
+[2026-12-19 15:00 IST] [ORCH] QUESTION F0-4 : @PANKAJ please post CPU, RAM and OS of the RTX 3060 PC.
