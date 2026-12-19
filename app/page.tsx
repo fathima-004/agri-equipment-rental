@@ -1,69 +1,112 @@
-import Image from "next/image";
+import { Suspense } from "react";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
+import { db } from "@/lib/db";
+import { now } from "@/lib/clock";
+import { getSession } from "@/lib/auth/session";
+import { t } from "@/lib/i18n";
+import { getLocale } from "@/lib/i18n/server";
+import { AppShell } from "@/components/shell/app-shell";
+import { ROLE_MENUS } from "@/components/shell/nav-config";
+import { FleetTable, type FleetRow } from "@/components/shell/fleet-table";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { LoadingState } from "@/components/ui/state-views";
+import { signOutAction } from "@/app/(auth)/login/actions";
 
-export default function Home() {
+async function HomeContent() {
+  await connection();
+  const session = await getSession();
+  if (!session) {
+    redirect("/login");
+  }
+
+  const locale = await getLocale();
+  const [seasonDate, resources] = await Promise.all([
+    now().catch(() => null),
+    db.resource.findMany({ orderBy: { id: "asc" }, take: 50 }),
+  ]);
+
+  const fleetRows: FleetRow[] = resources.map((r) => {
+    const hrs = Number(r.engine_hours);
+    const nextSvc = r.next_service_at ? Number(r.next_service_at) : null;
+    const overdue = nextSvc !== null && hrs >= nextSvc;
+    return {
+      id: r.id,
+      model: r.model,
+      kind: r.kind,
+      engineHours: `${hrs.toFixed(1)} h`,
+      nextServiceAt: nextSvc !== null ? `${nextSvc.toFixed(0)} h` : "—",
+      status: r.quarantined ? "quarantined" : overdue ? "overdue" : "available",
+    };
+  });
+
+  const menu = ROLE_MENUS[session.role];
+  const primary = menu[0];
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+    <AppShell
+      session={session}
+      locale={locale}
+      seasonTime={seasonDate?.toISOString()}
+      title={t(locale, "home.title")}
+      breadcrumbs={[{ label: t(locale, "home.breadcrumb") }]}
+      signOutAction={signOutAction}
+      primaryAction={
+        primary ? (
+          <Link
+            href={primary.href}
+            className="inline-flex min-h-10 items-center justify-center rounded-md bg-[var(--dharti-primary)] px-4 text-sm font-medium text-white transition-colors hover:bg-[var(--dharti-primary-hover)]"
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+            {t(locale, primary.key)}
+          </Link>
+        ) : undefined
+      }
+    >
+      <div className="space-y-6">
+        <section aria-labelledby="workspace-heading">
+          <h2
+            id="workspace-heading"
+            className="mb-3 text-sm font-semibold uppercase tracking-wide text-[var(--dharti-text-muted)]"
           >
-            Documentation
-          </a>
+            {t(locale, "home.quickLinks")}
+          </h2>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            {menu.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="flex min-h-16 flex-col justify-center rounded-lg border border-[var(--dharti-divider)] bg-[var(--dharti-surface)] p-4 text-sm font-medium text-[var(--dharti-text)] shadow-xs transition-colors hover:border-[var(--dharti-accent)] hover:text-[var(--dharti-primary)]"
+              >
+                {t(locale, item.key)}
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>{t(locale, "home.fleetTitle")}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <FleetTable rows={fleetRows} locale={locale} />
+          </CardContent>
+        </Card>
+      </div>
+    </AppShell>
+  );
+}
+
+export default function HomePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-5xl p-6">
+          <LoadingState locale="en" rows={6} />
         </div>
-      </main>
-    </div>
+      }
+    >
+      <HomeContent />
+    </Suspense>
   );
 }

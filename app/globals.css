@@ -1,26 +1,69 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --dharti-primary: #714B67;
+  --dharti-primary-hover: #5C3B54;
+  --dharti-primary-soft: #F4EEF2;
+  --dharti-accent: #017E84;
+  --dharti-accent-hover: #016368;
+  --dharti-accent-soft: #E6F4F4;
+  --dharti-surface: #FFFFFF;
+  --dharti-surface-muted: #F8F9FA;
+  --dharti-text: #212529;
+  --dharti-text-muted: #5C6670;
+  --dharti-divider: #DEE2E6;
+
+  --dharti-status-done-bg: #DCFCE7;
+  --dharti-status-done-fg: #15803D;
+  --dharti-status-due-bg: #FEF3C7;
+  --dharti-status-due-fg: #B45309;
+  --dharti-status-overdue-bg: #FEE2E2;
+  --dharti-status-overdue-fg: #B91C1C;
+  --dharti-status-failed-bg: #FEE2E2;
+  --dharti-status-failed-fg: #991B1B;
+  --dharti-status-info-bg: #E6F4F4;
+  --dharti-status-info-fg: #017E84;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-primary: var(--dharti-primary);
+  --color-primary-hover: var(--dharti-primary-hover);
+  --color-primary-soft: var(--dharti-primary-soft);
+  --color-accent: var(--dharti-accent);
+  --color-accent-hover: var(--dharti-accent-hover);
+  --color-accent-soft: var(--dharti-accent-soft);
+  --color-surface: var(--dharti-surface);
+  --color-surface-muted: var(--dharti-surface-muted);
+  --color-ink: var(--dharti-text);
+  --color-ink-muted: var(--dharti-text-muted);
+  --color-divider: var(--dharti-divider);
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Devanagari", sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  border-color: var(--dharti-divider);
 }
 
+html,
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--dharti-surface-muted);
+  color: var(--dharti-text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--dharti-accent);
+  outline-offset: 2px;
 }
