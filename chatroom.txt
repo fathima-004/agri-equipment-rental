@@ -290,3 +290,5 @@ DEVIN add to F8:     Move the hard-coded English strings in app/(owner)/dispatch
 [2026-12-19 15:16 IST] [CODEX] START C2 : Rejecting DAY pricing and missing fields on field work, including group pricing changes.
 [2026-12-19 15:17 IST] [CODEX] DONE C2 : 25034e4 pushed. Five tests passed including invalid daily group repricing rollback.
 [2026-12-19 15:17 IST] [CODEX] START C3 : Repair closure, maintenance reset, inspected tool reissue and reorder flags.
+[2026-12-19 15:18 IST] [CODEX] DONE C3 : fca4a35 pushed. Service resets unblock dispatch, open repairs retain quarantine, inspected tools offer to the next token. Five tests passed.
+[2026-12-19 15:18 IST] [CODEX] START C4 : Owner-only forward season jumps with audit history.

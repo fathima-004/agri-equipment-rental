@@ -72,6 +72,13 @@ model callback_ticket {
   intake_event intake_event @relation(fields: [intake_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 }
 
+model clock_history {
+  id          Int      @id @default(autoincrement())
+  from_time   DateTime @db.Timestamptz(6)
+  to_time     DateTime @db.Timestamptz(6)
+  recorded_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+}
+
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model complaint {
   id         String    @id
