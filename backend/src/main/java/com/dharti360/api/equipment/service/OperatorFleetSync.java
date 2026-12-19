@@ -9,10 +9,14 @@ import org.springframework.stereotype.Component;
 @Component
 public class OperatorFleetSync {
     private final OperatorEquipmentService equipment;
+    private final NonOperatorEquipmentService attachments;
 
-    public OperatorFleetSync(OperatorEquipmentService equipment) { this.equipment = equipment; }
+    public OperatorFleetSync(OperatorEquipmentService equipment, NonOperatorEquipmentService attachments) {
+        this.equipment = equipment;
+        this.attachments = attachments;
+    }
 
     @Order(20)
     @EventListener(ApplicationReadyEvent.class)
-    public void initialize() { equipment.syncFleet(); }
+    public void initialize() { equipment.syncFleet(); attachments.syncFleet(); }
 }

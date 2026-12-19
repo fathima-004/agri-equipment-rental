@@ -82,3 +82,10 @@ Missing readings and registrations remain null until staff records them.
 
 Staff and admins can list and update records using /api/staff/operator-equipment or
 /api/admin/operator-equipment. Operator allocation remains separate from the equipment record.
+
+Non-operator equipment is stored in non_operator_equipment with the same shared serial ID sequence,
+inventory unit ID, catalogue type, category (tool, attachment or other), manufacturer serial, make,
+model, manufacture year, condition, specifications, compatibility notes, hours used and service/inspection dates.
+Staff or admins can list and update the records at /api/staff/non-operator-equipment or
+/api/admin/non-operator-equipment. The seeded seed drills and straw reapers are classified as attachments.
+Both equipment tables have hours_used for recorded usage, separate from operator equipment engine_hours.

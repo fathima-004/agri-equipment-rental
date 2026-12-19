@@ -15,6 +15,7 @@ import java.math.*;
 import java.time.*;
 import java.util.*;
 import java.util.stream.Collectors;
+import static com.dharti360.api.equipment.service.EquipmentValidation.*;
 
 @Service
 public class OperatorEquipmentService {
@@ -87,7 +88,8 @@ public class OperatorEquipmentService {
                 text(input.manufacturer(), "manufacturer", 100), text(input.model(), "model", 100), year,
                 input.conditionStatus(), text(input.conditionNotes(), "condition notes", 500),
                 quantity(input.odometerKm(), 12, true, "odometer"),
-                quantity(input.engineHours(), 12, true, "engine hours"), input.fuelType(),
+                quantity(input.engineHours(), 12, true, "engine hours"),
+                quantity(input.hoursUsed(), 12, true, "hours used"), input.fuelType(),
                 quantity(input.mileageKmPerLitre(), 8, false, "mileage"),
                 quantity(input.fuelConsumptionLitresPerHour(), 8, false, "fuel consumption"),
                 input.lastServiceDate(), input.nextServiceDueDate(), input.lastInspectedAt());
@@ -100,33 +102,4 @@ public class OperatorEquipmentService {
         return normalized;
     }
 
-    private String identifier(String value, String label, int max) {
-        String normalized = text(value, label, max);
-        if (normalized == null) return null;
-        normalized = normalized.toUpperCase(Locale.ROOT);
-        if (!normalized.matches("[A-Z0-9./_-]+")) throw bad("Enter a valid " + label + ".");
-        return normalized;
-    }
-
-    private String text(String value, String label, int max) {
-        if (value == null || value.isBlank()) return null;
-        String cleaned = value.strip();
-        if (cleaned.length() > max) throw bad("The " + label + " is too long.");
-        return cleaned;
-    }
-
-    private BigDecimal quantity(BigDecimal value, int precision, boolean zeroAllowed, String label) {
-        if (value == null) return null;
-        if (value.signum() < 0 || (!zeroAllowed && value.signum() == 0)
-                || value.compareTo(BigDecimal.TEN.pow(precision - 2)) >= 0) throw bad("Enter a valid " + label + ".");
-        try {
-            return value.setScale(2, RoundingMode.UNNECESSARY);
-        } catch (ArithmeticException ex) {
-            throw bad("The " + label + " supports up to two decimal places.");
-        }
-    }
-
-    private ResponseStatusException bad(String message) {
-        return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
-    }
 }

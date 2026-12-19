@@ -10,6 +10,6 @@ public record EquipmentDetails(
         String manufacturerSerial, String registrationNumber, String chassisNumber,
         String manufacturer, String model, Integer manufactureYear,
         EquipmentCondition conditionStatus, String conditionNotes,
-        BigDecimal odometerKm, BigDecimal engineHours, FuelType fuelType,
+        BigDecimal odometerKm, BigDecimal engineHours, BigDecimal hoursUsed, FuelType fuelType,
         BigDecimal mileageKmPerLitre, BigDecimal fuelConsumptionLitresPerHour,
         LocalDate lastServiceDate, LocalDate nextServiceDueDate, Instant lastInspectedAt) {}

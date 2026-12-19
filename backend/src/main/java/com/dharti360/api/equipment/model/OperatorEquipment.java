@@ -10,7 +10,8 @@ import java.time.LocalDate;
 @Table(name = "operator_equipment")
 public class OperatorEquipment {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "operator_equipment_serial")
+    @SequenceGenerator(name = "operator_equipment_serial", sequenceName = "equipment_serial_sequence", allocationSize = 1)
     @Column(name = "serial_id")
     private Long serialId;
 
@@ -47,6 +48,9 @@ public class OperatorEquipment {
 
     @Column(precision = 12, scale = 2)
     private BigDecimal engineHours;
+
+    @Column(precision = 12, scale = 2)
+    private BigDecimal hoursUsed;
 
     @Enumerated(EnumType.STRING)
     @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.VARCHAR)
@@ -89,6 +93,7 @@ public class OperatorEquipment {
         conditionNotes = details.conditionNotes();
         odometerKm = details.odometerKm();
         engineHours = details.engineHours();
+        hoursUsed = details.hoursUsed();
         fuelType = details.fuelType();
         mileageKmPerLitre = details.mileageKmPerLitre();
         fuelConsumptionLitresPerHour = details.fuelConsumptionLitresPerHour();
@@ -105,7 +110,7 @@ public class OperatorEquipment {
 
     public EquipmentDetails details() {
         return new EquipmentDetails(manufacturerSerial, registrationNumber, chassisNumber, manufacturer,
-                model, manufactureYear, conditionStatus, conditionNotes, odometerKm, engineHours, fuelType,
+                model, manufactureYear, conditionStatus, conditionNotes, odometerKm, engineHours, hoursUsed, fuelType,
                 mileageKmPerLitre, fuelConsumptionLitresPerHour, lastServiceDate, nextServiceDueDate, lastInspectedAt);
     }
 }
