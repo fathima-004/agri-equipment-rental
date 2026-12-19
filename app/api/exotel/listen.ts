@@ -5,7 +5,7 @@ import { db } from "../../../lib/db";
 async function listen() {
   if (!process.env.INTAKE_TOKEN) throw new Error("Missing intake configuration");
   await db.app_clock.findUniqueOrThrow({ where: { id: 1 } });
-  exotelServer(process.env.EXOTEL_PATH_KEY ?? "").listen(35882, "127.0.0.1");
+  exotelServer(process.env.EXOTEL_PATH_KEY ?? "", process.env.EXOTEL_VOICE_KEY).listen(35882, "127.0.0.1");
 }
 
 listen().catch(() => {

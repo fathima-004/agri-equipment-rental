@@ -14,10 +14,17 @@ const hindiVillages: Record<string, string> = {
   Rampur: "रामपुर", Sanwer: "सांवेर", Depalpur: "देपालपुर", Mhow: "महू",
 };
 type Village = { id: string; acres_per_bigha: Prisma.Decimal };
+const quantities: Record<string, number> = {
+  एक: 1, दो: 2, तीन: 3, चार: 4, पांच: 5, पाँच: 5, दस: 10, बारह: 12,
+  ek: 1, do: 2, teen: 3, char: 4, paanch: 5, das: 10, barah: 12,
+  one: 1, two: 2, three: 3, four: 4, five: 5, ten: 10, twelve: 12,
+};
 
 export function parseIntake(message: string, clock: Date, villages: Village[]) {
   const text = message.toLowerCase().replace(/[०-९]/g, digit => String(digit.charCodeAt(0) - 2406))
-    .replace(/[।,?!]/g, " ");
+    .replace(/[।,?!]|\.(?=\s|$)/g, " ")
+    .replace(/(^|\s)(\S+)(?=\s+(?:बीघा|bigha|एकड़|एकड|acres?|दिन|din|days?)(?:\s|$))/gu,
+      (match, space, word) => Object.hasOwn(quantities, word) ? space + quantities[word] : match);
   const words = text.split(/\s+/);
   const machine = aliases.find(([, pattern]) => pattern.test(text))?.[0] ?? null;
   const offset = days.findIndex(options => options.some(day => words.includes(day)));
@@ -34,7 +41,6 @@ export function parseIntake(message: string, clock: Date, villages: Village[]) {
   const acres = area && factor ? new Prisma.Decimal(area[1]).mul(factor).toDecimalPlaces(2) : null;
   const valid = acres && acres.gt(0) && acres.lte(200);
   const duration = text.match(/(\d+|एक|दो|तीन|do)\s*(?:दिन|din|days?)/)?.[1];
-  const numbers: Record<string, number> = { एक: 1, दो: 2, तीन: 3, do: 2 };
   const dues = /बाकी|बकाया|baaki|baki|dues?|balance/.test(text);
   const intents: string[] = [];
   if (machine || area || /booking|बुकिंग/.test(text)) intents.push("booking");
@@ -43,7 +49,7 @@ export function parseIntake(message: string, clock: Date, villages: Village[]) {
     intents, machine, date, village: village?.id ?? null,
     area: area ? { value: area[1], unit: bigha ? "BIGHA" : "ACRE" } : null,
     acres: valid ? acres.toFixed(2) : null,
-    days: duration ? numbers[duration] ?? Number(duration) : null,
+    days: duration ? quantities[duration] ?? Number(duration) : null,
     requiresVerification: dues, requiresConfirmation: true,
     confidence: {
       machine: machine ? "high" : "review", date: date ? "high" : "review",
