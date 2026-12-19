@@ -1,7 +1,7 @@
 package com.dharti360.api.login.controller;
 
 import com.dharti360.api.login.model.*;
-import com.dharti360.api.login.view.AccountView;
+import com.dharti360.api.login.view.InvitationView;
 import com.dharti360.api.login.service.LoginService;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -21,7 +21,7 @@ public class AdminAccountController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public AccountView provision(@RequestBody StaffRegistration request) {
+    public InvitationView provision(@RequestBody StaffRegistration request) {
         return login.provisionStaff(request.name(), request.email(), request.role());
     }
 

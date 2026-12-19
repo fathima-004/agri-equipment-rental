@@ -1,13 +1,18 @@
 package com.dharti360.api.login.model;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import java.util.UUID;
 
 @Entity
 @Table(name = "user_accounts")
 public class UserAccount {
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "google_subject", nullable = false, updatable = false, length = 255)
+    private String googleSubject;
+
+    @Column(nullable = false, unique = true, updatable = false)
     private UUID id;
 
     @Column(nullable = false, length = 100)
@@ -16,20 +21,23 @@ public class UserAccount {
     @Column(nullable = false, unique = true, length = 254)
     private String email;
 
-    @Column(unique = true)
-    private String googleSubject;
-
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(nullable = false)
     private Role role;
 
     protected UserAccount() {}
 
-    public UserAccount(String name, String email, String googleSubject, Role role) {
+    public UserAccount(UUID id, String name, String email, String googleSubject, Role role) {
+        this.id = id;
         this.name = name;
         this.email = email;
         this.googleSubject = googleSubject;
         this.role = role;
+    }
+
+    public UserAccount(String name, String email, String googleSubject, Role role) {
+        this(UUID.randomUUID(), name, email, googleSubject, role);
     }
 
     public UUID getId() { return id; }
@@ -37,6 +45,4 @@ public class UserAccount {
     public String getEmail() { return email; }
     public String getGoogleSubject() { return googleSubject; }
     public Role getRole() { return role; }
-
-    public void linkGoogle(String subject) { this.googleSubject = subject; }
 }

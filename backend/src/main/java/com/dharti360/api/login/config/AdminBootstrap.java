@@ -1,7 +1,8 @@
 package com.dharti360.api.login.config;
 
-import com.dharti360.api.login.model.*;
-import com.dharti360.api.login.repository.UserRepository;
+import com.dharti360.api.login.model.Role;
+import com.dharti360.api.login.repository.*;
+import com.dharti360.api.login.service.LoginService;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -11,7 +12,7 @@ import java.util.Locale;
 @Configuration
 public class AdminBootstrap {
     @Bean
-    ApplicationRunner provisionAdmin(UserRepository users,
+    ApplicationRunner provisionAdmin(UserRepository users, InvitationRepository invitations, LoginService login,
             @Value("${DHARTI_ADMIN_EMAIL:}") String email) {
         return args -> {
             if (email.isBlank()) return;
@@ -21,7 +22,12 @@ public class AdminBootstrap {
                 if (existing.get().getRole() != Role.ADMIN) throw new IllegalStateException("Admin email already belongs to another role.");
                 return;
             }
-            users.save(new UserAccount("Administrator", normalized, null, Role.ADMIN));
+            var pending = invitations.findById(normalized);
+            if (pending.isPresent()) {
+                if (pending.get().getRole() != Role.ADMIN) throw new IllegalStateException("Admin email already invited for another role.");
+                return;
+            }
+            login.provisionStaff("Administrator", normalized, Role.ADMIN);
         };
     }
 }

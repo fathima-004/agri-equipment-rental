@@ -35,8 +35,7 @@ In a second terminal:
 
 Visit http://localhost:5173/ or http://localhost:5173/admin/login. Vite proxies API and OAuth requests
 to Spring Boot on port 8080. The default development database is a local H2 file under backend/data.
-For PostgreSQL, set DB_URL to a JDBC URL and supply DB_USER and DB_PASSWORD. Hibernate schema
-updates are intended for development. Use HTTPS and SESSION_SECURE=true when deployed.
+For PostgreSQL, set DB_URL to a JDBC URL and supply DB_USER and DB_PASSWORD. Flyway manages schema migrations. Use HTTPS and SESSION_SECURE=true when deployed.
 
 ## Farmer identity verification
 
@@ -54,3 +53,7 @@ request or store raw Aadhaar numbers or OTPs in Dharti360. Use the approved prov
 
 The backend login module contains model, repository, service, controller, configuration and response view
 packages. The frontend login module contains the page, API client and reusable components.
+
+Google identity is the primary key of user_accounts, and role is assigned once at registration or
+invitation claim. The separate account_invitations table holds pending staff/admin invitations until
+a verified Google identity claims them. The UUID remains a unique application identifier.

@@ -23,6 +23,8 @@ import static org.junit.jupiter.api.Assertions.*;
 class LoginIntegrationTest {
     @LocalServerPort int port;
     @Autowired LoginService login;
+    @Autowired javax.sql.DataSource dataSource;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     @Test
     void googleIdentityRegistrationAndRoleRestrictions() {
@@ -41,6 +43,26 @@ class LoginIntegrationTest {
         assertThrows(ResponseStatusException.class, () -> login.register("No Google", Role.FARMER, null));
     }
 
+    @Test
+    void googleSubjectIsThePrimaryKeyAndCannotAcquireAnotherRole() throws Exception {
+        try (var connection = dataSource.getConnection();
+             var keys = connection.getMetaData().getPrimaryKeys(null, connection.getSchema(), "USER_ACCOUNTS")) {
+            assertTrue(keys.next());
+            assertEquals("GOOGLE_SUBJECT", keys.getString("COLUMN_NAME"));
+            assertFalse(keys.next());
+        }
+
+        var profile = new GoogleProfile("one-person", "person@gmail.com", "One Person");
+        var account = login.register("One Person", Role.FARMER, profile);
+        assertThrows(ResponseStatusException.class, () -> login.register("One Person", Role.SARPANCH, profile));
+        var changedEmail = new GoogleProfile(profile.subject(), "new-email@gmail.com", profile.name());
+        assertThrows(ResponseStatusException.class, () -> login.register("One Person", Role.OPERATOR, changedEmail));
+        assertThrows(org.springframework.dao.DataIntegrityViolationException.class, () ->
+                jdbc.update("INSERT INTO user_accounts (google_subject,id,name,email,role) VALUES (?,?,?,?,?)",
+                        profile.subject(), java.util.UUID.randomUUID(), "Duplicate", "different@gmail.com", "OPERATOR"));
+        assertEquals(account.id(), login.resolveGoogle(changedEmail, true, false).orElseThrow().id());
+        assertEquals(Role.FARMER, login.resolveGoogle(profile, true, false).orElseThrow().role());
+    }
     @Test
     void invitedAccountsOnlyLinkToAuthoritativeGoogleIdentity() {
         var admin = new GoogleProfile("admin-sub", "admin@gmail.com", "Admin");
