@@ -1,0 +1,17 @@
+import { test, after } from "node:test";
+import assert from "node:assert/strict";
+import { db } from "../../lib/db";
+
+after(() => db.$disconnect());
+test("season receipts reconcile to immutable journals after replay", { skip: process.env.TEST_SEASON !== "1" }, async () => {
+  assert.equal(await db.booking.count(), 300);
+  assert.equal(await db.invoice.count(), 300);
+  assert.equal(await db.payment.count(), 240);
+  assert.equal(await db.diesel_fill.count(), 200);
+  assert.equal(await db.rental.count({ where: { decision: "DAMAGED" } }), 3);
+  const payments = await db.payment.aggregate({ _sum: { amount: true } });
+  const bills = await db.invoice.aggregate({ _sum: { paid: true } });
+  const ledger = await db.ledger_line.aggregate({ where: { account: "receivable" }, _sum: { credit: true } });
+  assert.equal(payments._sum.amount, bills._sum.paid);
+  assert.equal(payments._sum.amount, ledger._sum.credit);
+});

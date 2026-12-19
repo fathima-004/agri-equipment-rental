@@ -8,6 +8,17 @@ datasource db {
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model allocation {
+  payment_id String
+  booking_id String
+  amount     BigInt
+  invoice    invoice @relation(fields: [booking_id], references: [booking_id], onDelete: NoAction, onUpdate: NoAction)
+  payment    payment @relation(fields: [payment_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([payment_id, booking_id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model app_clock {
   id          Int      @id @default(1)
   season_time DateTime @db.Timestamptz(6)
@@ -58,6 +69,18 @@ model callback_ticket {
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model diesel_fill {
+  id          String   @id
+  job_id      String
+  litres      Decimal  @db.Decimal(6, 2)
+  price       BigInt
+  meter       Decimal  @db.Decimal(10, 2)
+  receipt     String
+  recorded_at DateTime @db.Timestamptz(6)
+  job         job      @relation(fields: [job_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model farmer {
   id            String    @id
   name          String
@@ -68,6 +91,7 @@ model farmer {
   booking       booking[]
   village       village   @relation(fields: [village_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   field         field[]
+  payment       payment[]
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -119,6 +143,7 @@ model invoice {
   total        BigInt
   paid         BigInt         @default(0)
   disputed     Boolean        @default(false)
+  allocation   allocation[]
   booking      booking        @relation(fields: [booking_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   invoice_line invoice_line[]
 }
@@ -148,6 +173,7 @@ model job {
   started_at                         DateTime?      @db.Timestamptz(6)
   finished_at                        DateTime?      @db.Timestamptz(6)
   evidence                           Json?
+  diesel_fill                        diesel_fill[]
   invoice_line                       invoice_line[]
   booking                            booking        @relation(fields: [booking_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   resource_job_machine_idToresource  resource       @relation("job_machine_idToresource", fields: [machine_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
@@ -183,6 +209,18 @@ model outbox {
   scheduled_at DateTime  @db.Timestamptz(6)
   sent_at      DateTime? @db.Timestamptz(6)
   booking      booking?  @relation(fields: [booking_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model payment {
+  id          String       @id
+  receipt     Int          @unique @default(autoincrement())
+  farmer_id   String
+  amount      BigInt
+  method      String
+  received_at DateTime     @db.Timestamptz(6)
+  allocation  allocation[]
+  farmer      farmer       @relation(fields: [farmer_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.

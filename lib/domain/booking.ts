@@ -21,7 +21,7 @@ export function createGroup(input: z.input<typeof pricing>) {
   return db.group_agreement.create({ data: { id: randomUUID(), ...pricing.parse(input) } });
 }
 
-export async function requestBooking(input: z.input<typeof request>) {
+export async function requestBooking(input: z.input<typeof request>, bookingId: string = randomUUID()) {
   const data = request.parse(input);
   const requested_at = await now();
   if (data.deadline < requested_at) throw new Error("past_deadline");
@@ -30,7 +30,7 @@ export async function requestBooking(input: z.input<typeof request>) {
       id: data.field_id, farmer_id: data.farmer_id, village_id: data.village_id,
     } });
   }
-  return db.booking.create({ data: { ...data, requested_at, id: randomUUID() } });
+  return db.booking.create({ data: { ...data, requested_at, id: bookingId } });
 }
 
 const queueChange = z.object({
