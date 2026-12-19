@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" role="img" aria-label="Combine harvester">
+  <ellipse cx="170" cy="180" rx="146" ry="8" fill="#2f3b2a" opacity=".15"/>
+  <path d="M96 70h168l26 30v54H96z" fill="#e2a12b"/>
+  <path d="M120 70V34h70l18 36z" fill="#e2a12b"/>
+  <path d="M130 42h54l12 26h-66z" fill="#bfe3ec" stroke="#2c2a2e" stroke-width="3"/>
+  <rect x="114" y="28" width="86" height="8" rx="3" fill="#2c2a2e"/>
+  <path d="M232 70l40-34h20l-34 34z" fill="#c4861c"/>
+  <rect x="210" y="84" width="58" height="10" rx="2" fill="#2c2a2e" opacity=".25"/>
+  <path d="M96 112H40l-14 28h70z" fill="#c4861c"/>
+  <rect x="18" y="138" width="84" height="10" rx="3" fill="#2c2a2e"/>
+  <g stroke="#8a5a10" stroke-width="3"><path d="M34 120h56M30 130h62"/></g>
+  <circle cx="138" cy="150" r="30" fill="#2c2a2e"/><circle cx="138" cy="150" r="13" fill="#f2d48a"/>
+  <circle cx="256" cy="158" r="20" fill="#2c2a2e"/><circle cx="256" cy="158" r="9" fill="#f2d48a"/>
+</svg>

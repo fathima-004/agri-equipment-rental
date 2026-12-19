@@ -6,11 +6,17 @@ import { RolePicker, roles } from './components/RolePicker';
 import { AdminPortal } from './components/AdminPortal';
 import { RoleSignup } from './components/RoleSignup';
 import { RoleHome } from '../views/RoleHome';
+import { StaffApp } from '../staff/StaffApp';
 import { readFarmerFields } from '../farmer/components/FarmerFields';
 import { readSarpanchFields } from '../sarpanch/SarpanchFields';
 import { readOperatorFields } from '../operator/OperatorFields';
 
 const protectedHomes = new Set(['/farmer', '/sarpanch', '/operator', '/staff', '/admin']);
+
+// Role workspaces have sub-pages (e.g. /staff/bookings). /admin keeps an exact match: /admin/login is the sign-in page.
+function underHome(home) {
+  return location.pathname === home || (home !== '/admin' && location.pathname.startsWith(home + '/'));
+}
 
 function roleFromPath() {
   const slug = location.pathname.match(/^\/signup\/([^/]+)\/?$/)?.[1];
@@ -53,12 +59,12 @@ export default function LoginPage() {
         setGoogleEnabled(options.googleEnabled);
         if (current) {
           sessionStorage.removeItem('signupRole');
-          if (location.pathname !== current.homePath) {
+          if (!underHome(current.homePath)) {
             location.replace(current.homePath);
             return;
           }
           setAccount(current);
-        } else if (protectedHomes.has(location.pathname)) {
+        } else if ([...protectedHomes].some(underHome)) {
           location.replace(admin ? '/admin/login' : '/');
           return;
         } else if (!admin && (!result || result === 'choose-role')) {
@@ -128,6 +134,10 @@ export default function LoginPage() {
       location.replace(admin ? '/admin/login' : '/');
     } catch (failure) { setError(failure.message); }
     finally { setBusy(false); }
+  }
+
+  if (account && account.role === 'STAFF') {
+    return <StaffApp account={account} onSignOut={signOut} busy={busy}/>;
   }
 
   if (account && account.role !== 'ADMIN') {

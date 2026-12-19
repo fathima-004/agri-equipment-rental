@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" role="img" aria-label="Seed drill">
+  <ellipse cx="160" cy="178" rx="138" ry="8" fill="#2f3b2a" opacity=".15"/>
+  <path d="M28 120h46" stroke="#2c2a2e" stroke-width="6" stroke-linecap="round"/>
+  <path d="M60 104l14 16-14 16" fill="none" stroke="#2c2a2e" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M84 62h196l-14 44H98z" fill="#1d7a3e"/>
+  <rect x="80" y="54" width="204" height="12" rx="3" fill="#145a2d"/>
+  <rect x="96" y="106" width="172" height="14" rx="2" fill="#2c2a2e"/>
+  <g fill="#e2b93b"><circle cx="122" cy="84" r="5"/><circle cx="152" cy="84" r="5"/><circle cx="182" cy="84" r="5"/><circle cx="212" cy="84" r="5"/><circle cx="242" cy="84" r="5"/></g>
+  <g stroke="#454247" stroke-width="5" stroke-linecap="round">
+    <path d="M110 120l-6 40M134 120l-6 40M158 120l-6 40M182 120l-6 40M206 120l-6 40M230 120l-6 40M254 120l-6 40"/>
+  </g>
+  <g fill="#9aa0a6"><circle cx="104" cy="162" r="5"/><circle cx="128" cy="162" r="5"/><circle cx="152" cy="162" r="5"/><circle cx="176" cy="162" r="5"/><circle cx="200" cy="162" r="5"/><circle cx="224" cy="162" r="5"/><circle cx="248" cy="162" r="5"/></g>
+  <circle cx="276" cy="150" r="24" fill="#2c2a2e"/><circle cx="276" cy="150" r="10" fill="#e2b93b"/>
+</svg>
