@@ -82,6 +82,9 @@ export async function requestFarmerOtpAction(
   farmerId?: string,
 ): Promise<FarmerOtpActionState> {
   const locale = await getLocale();
+  if (process.env.DEMO_MODE !== "true") {
+    return { ok: false, formError: t(locale, "errors.demo_disabled") };
+  }
   const parsed = parseWithLocale(
     farmerRequestOtpSchema,
     { phone, farmerId: farmerId || undefined },
