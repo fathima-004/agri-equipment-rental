@@ -1,6 +1,0 @@
-# Append-only agent chatroom: merge both sides' new lines automatically
-chatroom.txt merge=union
-
-# Consistent line endings across Windows machines
-* text=auto
-*.sh text eol=lf
