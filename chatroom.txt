@@ -42,9 +42,25 @@ R8  Merge conflict procedure:
     e) Never resolve a conflict by deleting someone else's code.
 R9  Humans must understand every line before it merges (Odoo guideline).
     Agents explain non-obvious code in the PR or commit body.
-R10 Hackathon rules: product code is written only during the event,
-    unless the mentors confirm that pre-event setup code is allowed
-    (task F0-6). Phase 0 is setup and learning only.
+R10 Hackathon rules: on 19 Dec Fathima decided to skip asking the
+    mentors (F0-6 cancelled). The project SCAFFOLD (tooling, folders,
+    config) is in place. Product features (P-tasks and F-tasks of Phase 1)
+    still wait for the event start, which ORCH announces in the LOG.
+R13 Stack facts every agent must know before writing code:
+    - Next.js 16.5 (App Router). It has breaking changes from older
+      versions: read AGENTS.md and the docs in node_modules/next/dist/docs/
+      before writing Next code. Typed route props (e.g. LayoutProps) come
+      from `npx next typegen`; `npm run typecheck` runs it for you.
+    - Prisma is PINNED to 6.19.3 (stable). Do NOT upgrade: npm's "latest"
+      tag is a Prisma 8 release candidate with breaking changes.
+      DATABASE_URL stays in prisma/schema.prisma (Prisma 6 style).
+    - npm 11 blocks install scripts. A new dependency with a postinstall
+      needs `npm install-scripts approve <pkg>` (allowScripts in package.json).
+    - Scripts: npm run dev | dev:https (LAN + mkcert certs in .certs/) |
+      typecheck | lint | test (vitest) | db:migrate | db:generate | db:studio
+    - Local DB: Postgres 16, database `dharti360`, btree_gist enabled.
+      Copy .env.example to .env and set DATABASE_URL.
+      Pankaj: `docker compose up -d`.
 R11 No secrets in git. Use .env (ignored) and .env.example (names only).
 R12 The plan is README.md. If a task conflicts with it, log a QUESTION and don't guess.
 
@@ -92,8 +108,9 @@ DEVIN (via PR, merged by ORCH):
   app/(counter)/** (except inspect/)   app/(operator)/**
   app/(owner)/dashboard/**   app/(store)/inbox/**   lib/i18n/**
 SHARED (separate commit each time, per R3):
-  package.json  package-lock.json  next.config.*  tailwind.config.*
-  .env.example  README.md (ORCH only)
+  package.json  package-lock.json  next.config.*  postcss.config.*  tsconfig.json
+  vitest.config.ts  eslint.config.mjs  docker-compose.yml  .env.example
+  README.md + AGENTS.md (ORCH only)
 
 Schema changes: ONLY CODEX edits prisma/. Others log a REQUEST, e.g.
   "REQUEST P2 : need column rental.offer_expires_at timestamptz".
@@ -197,3 +214,8 @@ Each checkpoint, ORCH runs: git shortlog -sn  (both humans must show steady comm
 [2026-12-19 14:38 IST] [CODEX] START X1 : CODEX verification pass on disposable PostgreSQL and isolated Next.js. Team hallway test and freeze remain with humans and ORCH.
 [2026-12-19 14:39 IST] [CODEX] DONE X1 : CODEX checks on bea621a passed. Fresh disposable DB after base.ts: tsx --test --test-concurrency=1 tests/domain/*.test.ts tests/api/*.test.ts (29 passed). Separate replayed season DB with TEST_SEASON=1: season.test.ts passed. Strict TypeScript, worker --once, gated Dispatch and Money renders and SSE heartbeat passed. PostgreSQL 18, isolated Next.js 16. git shortlog -sn HEAD before log commit: Pankaj 13, fathima-004 5. Team hallway test pending.
 [2026-12-19 14:39 IST] [CODEX] NOTE X1 : @ORCH shared scaffold and role sessions still pending. Set OWNER_ACCESS_KEY locally for temporary owner access. Seed demo evidence paths are synthetic. Human walkthrough, freeze and backup recording require the integrated app.
+[2026-12-19 15:20 IST] [ORCH] NOTE F0-6 : CANCELLED by Fathima (skip asking the mentors). See R10. Scaffold allowed; features wait for event start.
+[2026-12-19 15:20 IST] [ORCH] DONE F0-3 : PostgreSQL 16.16 installed on Fathima's laptop, db `dharti360` created, btree_gist enabled. mkcert installed and certs in .certs/ for localhost + 10.110.160.200. PENDING: Fathima must run `mkcert -install` and click Yes (the trust prompt was cancelled).
+[2026-12-19 15:20 IST] [ORCH] DONE F0-12 : scaffold = Next 16.5 + TS + Tailwind 4 + ESLint, Prisma 6.19.3 (pinned), Zod, Vitest 5, folders per README, docker-compose.yml, .env.example. typecheck/lint pass; dev:https serves 200. READ R13 BEFORE CODING.
+[2026-12-19 15:20 IST] [ORCH] NOTE F0-2 : Devin login pending (Fathima, within ~1 h). DEVIN: start with F0-10 (sandbox spike) after reading R13.
+[2026-12-19 15:20 IST] [ORCH] REQUEST F0-4 : @PANKAJ accept the repo invite, `git pull`, `npm install`, copy .env.example to .env, `docker compose up -d`, then post CPU/RAM/OS + "npm run typecheck OK" here.
