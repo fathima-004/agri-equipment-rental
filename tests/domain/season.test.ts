@@ -4,7 +4,8 @@ import { db } from "../../lib/db";
 import { dieselFlags } from "../../lib/domain/dispatch";
 
 after(() => db.$disconnect());
-test("season receipts reconcile to immutable journals after replay", { skip: process.env.TEST_SEASON !== "1" }, async () => {
+const runSeason = process.argv.includes("--season") || process.env.TEST_SEASON === "1";
+test("season receipts reconcile to immutable journals after replay", { skip: !runSeason }, async () => {
   assert.equal(await db.booking.count({ where: { harvest_id: null } }), 300);
   assert.equal(await db.booking.count({ where: { harvest_id: { not: null } } }), 20);
   assert.ok((await dieselFlags()).some(row => row.machine_id === "tractor-2" && row.samples >= 5));
