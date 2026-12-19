@@ -12,7 +12,6 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import { saveStepCaptureAction } from "@/app/(counter)/counter/actions";
 import {
   type CapturePhase,
   type CaptureTemplate,
@@ -163,7 +162,8 @@ export function GuidedCapture({
       fd.set("isFixture", String(isFixture));
       fd.set("oldMarks", JSON.stringify(oldMarks));
       if (clipBlob) {
-        fd.set("clip", new File([clipBlob], `${stepId}.webm`, { type: clipBlob.type || "video/webm" }));
+        const ext = clipBlob.type.includes("mp4") ? "mp4" : "webm";
+        fd.set("clip", new File([clipBlob], `${stepId}.${ext}`, { type: clipBlob.type || "video/webm" }));
       }
       if (keyframeBlob) {
         fd.set(
@@ -172,8 +172,13 @@ export function GuidedCapture({
         );
       }
 
-      const res = await saveStepCaptureAction(fd);
-      if (!res.ok) {
+      const response = await fetch("/counter/evidence", { method: "POST", body: fd });
+      const res = (await response.json()) as {
+        ok: boolean;
+        error?: string;
+        data?: Record<string, unknown>;
+      };
+      if (!response.ok || !res.ok) {
         setError(res.error ?? t(locale, "errors.unknown"));
         return;
       }
@@ -216,11 +221,17 @@ export function GuidedCapture({
     if (!streamRef.current || !videoRef.current) return;
     setError(null);
     chunksRef.current = [];
-    const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp8")
-      ? "video/webm;codecs=vp8"
-      : "video/webm";
 
-    const recorder = new MediaRecorder(streamRef.current, { mimeType });
+    const candidates = ["video/webm;codecs=vp8", "video/webm", "video/mp4"];
+    const supported =
+      typeof MediaRecorder.isTypeSupported === "function"
+        ? candidates.find((c) => MediaRecorder.isTypeSupported(c))
+        : undefined;
+
+    const recorder = supported
+      ? new MediaRecorder(streamRef.current, { mimeType: supported })
+      : new MediaRecorder(streamRef.current);
+    const activeMime = recorder.mimeType || supported || "video/webm";
     recorderRef.current = recorder;
     startedAtRef.current = Date.now();
     setElapsedSec(0);
@@ -236,13 +247,22 @@ export function GuidedCapture({
         timerRef.current = null;
       }
       setRecording(false);
-      const durationSec = Math.max(1, (Date.now() - startedAtRef.current) / 1000);
-      const clipBlob = new Blob(chunksRef.current, { type: mimeType });
+      const durationSec = (Date.now() - startedAtRef.current) / 1000;
+      if (durationSec < step.minSeconds) {
+        setError(
+          t(locale, "counter.clipTooShort", {
+            seconds: durationSec.toFixed(1),
+            min: step.minSeconds,
+          }),
+        );
+        return;
+      }
+
+      const clipBlob = new Blob(chunksRef.current, { type: activeMime });
       const keyframeBlob = videoRef.current
         ? await extractKeyframeFromVideo(videoRef.current)
         : null;
       const keyframeUrl = keyframeBlob ? URL.createObjectURL(keyframeBlob) : null;
-      const existingMarks = previews[step.id]?.oldMarks ?? [];
 
       setPreviews((prev) => ({
         ...prev,
@@ -252,11 +272,11 @@ export function GuidedCapture({
           keyframeBlob,
           durationSec,
           isFixture: false,
-          oldMarks: existingMarks,
+          oldMarks: [],
           saved: false,
         },
       }));
-      await persistStep(step.id, clipBlob, keyframeBlob, durationSec, false, existingMarks);
+      await persistStep(step.id, clipBlob, keyframeBlob, durationSec, false, []);
     };
 
     recorder.start(250);
@@ -303,7 +323,6 @@ export function GuidedCapture({
     }
 
     const keyframeUrl = keyframeBlob ? URL.createObjectURL(keyframeBlob) : null;
-    const existingMarks = previews[step.id]?.oldMarks ?? [];
     setPreviews((prev) => ({
       ...prev,
       [step.id]: {
@@ -312,11 +331,11 @@ export function GuidedCapture({
         keyframeBlob,
         durationSec,
         isFixture: true,
-        oldMarks: existingMarks,
+        oldMarks: [],
         saved: false,
       },
     }));
-    await persistStep(step.id, isImage ? null : file, keyframeBlob, durationSec, true, existingMarks);
+    await persistStep(step.id, isImage ? null : file, keyframeBlob, durationSec, true, []);
   }
 
   function handleOverlayPointerDown(e: React.PointerEvent<HTMLDivElement>) {
@@ -476,33 +495,35 @@ export function GuidedCapture({
               )}
             </div>
 
-            <div
-              onPointerDown={handleOverlayPointerDown}
-              onPointerUp={handleOverlayPointerUp}
-              className={cn(
-                "relative overflow-hidden rounded-md border border-dharti-divider select-none",
-                phase === "checkout" && "cursor-crosshair touch-none",
-              )}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={currentPreview.keyframeUrl}
-                alt={t(locale, step.labelKey)}
-                className="w-full max-h-64 object-contain bg-black/5"
-                draggable={false}
-              />
-              {currentPreview.oldMarks.map((box, idx) => (
-                <div
-                  key={idx}
-                  style={{
-                    left: `${box.x * 100}%`,
-                    top: `${box.y * 100}%`,
-                    width: `${box.w * 100}%`,
-                    height: `${box.h * 100}%`,
-                  }}
-                  className="pointer-events-none absolute border-2 border-amber-500 bg-amber-400/20"
+            <div className="flex justify-center rounded-md border border-dharti-divider bg-black/5">
+              <div
+                onPointerDown={handleOverlayPointerDown}
+                onPointerUp={handleOverlayPointerUp}
+                className={cn(
+                  "relative inline-block overflow-hidden select-none",
+                  phase === "checkout" && "cursor-crosshair touch-none",
+                )}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={currentPreview.keyframeUrl}
+                  alt={t(locale, step.labelKey)}
+                  className="block max-h-64 max-w-full w-auto h-auto"
+                  draggable={false}
                 />
-              ))}
+                {currentPreview.oldMarks.map((box, idx) => (
+                  <div
+                    key={idx}
+                    style={{
+                      left: `${box.x * 100}%`,
+                      top: `${box.y * 100}%`,
+                      width: `${box.w * 100}%`,
+                      height: `${box.h * 100}%`,
+                    }}
+                    className="pointer-events-none absolute border-2 border-amber-500 bg-amber-400/20"
+                  />
+                ))}
+              </div>
             </div>
 
             {phase === "checkout" && (

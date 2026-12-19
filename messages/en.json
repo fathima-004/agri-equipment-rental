@@ -193,6 +193,7 @@
     "fixtureBadge": "Pre-recorded fixture clip",
     "savingClip": "Saving clip...",
     "clipSaved": "Clip & keyframe saved",
+    "clipTooShort": "Clip too short ({seconds}s). Record at least {min}s for this step.",
     "markOldDamage": "Mark existing scratch / mark",
     "clearOldMarks": "Clear marks ({count})",
     "oldMarksHint": "Drag on the checkout frame to mask out pre-existing scratches so return inspection ignores them.",
