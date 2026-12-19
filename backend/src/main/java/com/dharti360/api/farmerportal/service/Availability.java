@@ -1,8 +1,9 @@
 package com.dharti360.api.farmerportal.service;
 
 import com.dharti360.api.farmerportal.repository.PortalBookingQueries;
-import com.dharti360.api.staff.model.*;
-import com.dharti360.api.staff.repository.*;
+import com.dharti360.api.payment.model.ActiveEquipment;
+import com.dharti360.api.payment.repository.ActiveEquipmentRepository;
+import com.dharti360.api.staff.repository.MaintenanceRepository;
 import com.dharti360.api.tempdata.model.*;
 import com.dharti360.api.tempdata.repository.TempMachineRepository;
 import org.springframework.stereotype.Component;
@@ -12,20 +13,20 @@ import java.util.stream.Collectors;
 
 /**
  * Which units of a type can still be booked on a day. A unit is taken on a day if any booking row exists for it
- * (the database allows one row per unit per day, whatever its status). Today, units out in the field or in
- * maintenance are taken as well.
+ * (the database allows one row per unit per day, whatever its status). Today, units out in the field
+ * (active_equipment OUT) or in maintenance are taken as well.
  */
 @Component
 public class Availability {
     static final ZoneId IST = ZoneId.of("Asia/Kolkata");
     private final TempMachineRepository machines;
     private final PortalBookingQueries bookings;
-    private final RentalRepository rentals;
+    private final ActiveEquipmentRepository active;
     private final MaintenanceRepository maintenance;
 
-    public Availability(TempMachineRepository machines, PortalBookingQueries bookings, RentalRepository rentals,
+    public Availability(TempMachineRepository machines, PortalBookingQueries bookings, ActiveEquipmentRepository active,
                         MaintenanceRepository maintenance) {
-        this.machines = machines; this.bookings = bookings; this.rentals = rentals; this.maintenance = maintenance;
+        this.machines = machines; this.bookings = bookings; this.active = active; this.maintenance = maintenance;
     }
 
     public static LocalDate today() { return LocalDate.now(IST); }
@@ -52,7 +53,7 @@ public class Availability {
 
     private Set<String> busyToday() {
         Set<String> busy = new HashSet<>();
-        rentals.findByStatus("OUT").forEach(r -> busy.add(r.getMachineId()));
+        active.findByStatus(ActiveEquipment.OUT).forEach(a -> busy.add(a.getMachineId()));
         maintenance.findByStatus("OPEN").forEach(t -> busy.add(t.getMachineId()));
         return busy;
     }

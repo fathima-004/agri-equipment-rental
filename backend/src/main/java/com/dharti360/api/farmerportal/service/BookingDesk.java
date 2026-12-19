@@ -1,7 +1,6 @@
 package com.dharti360.api.farmerportal.service;
 
-import com.dharti360.api.farmerportal.model.PortalBooking;
-import com.dharti360.api.farmerportal.repository.*;
+import com.dharti360.api.farmerportal.repository.PortalBookingQueries;
 import com.dharti360.api.tempdata.model.*;
 import com.dharti360.api.tempdata.repository.*;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -15,15 +14,19 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.Function;
 
 /**
  * Books one unit of a machine type for one day without ever overbooking.
  *
  * Two guards:
  * 1. A mutex per (type, day). Check-free-unit-then-insert runs while holding it, and each insert commits before
- *    the lock is released, so two app bookings for the same type and day can never pick the same unit.
+ *    the lock is released, so two bookings for the same type and day can never pick the same unit.
  * 2. The database's unique (machine_id, booking_day). Bookings that do not take this lock (the phone agent, or a
  *    second server) are still stopped there; the losing insert rolls back and we try the next free unit.
+ *
+ * The caller's work (opening the order and its payments) runs in the same transaction as the insert, so a held
+ * unit always has its order and vice versa.
  */
 @Component
 public class BookingDesk {
@@ -33,20 +36,17 @@ public class BookingDesk {
     private final TempBookingRepository bookings;
     private final PortalBookingQueries bookingQueries;
     private final TempMachineRepository machines;
-    private final PortalBookingRepository portalBookings;
     private final TransactionTemplate tx;
 
     public BookingDesk(Availability availability, TempBookingRepository bookings, PortalBookingQueries bookingQueries,
-                       TempMachineRepository machines, PortalBookingRepository portalBookings,
-                       PlatformTransactionManager transactions) {
+                       TempMachineRepository machines, PlatformTransactionManager transactions) {
         this.availability = availability; this.bookings = bookings; this.bookingQueries = bookingQueries;
-        this.machines = machines; this.portalBookings = portalBookings;
-        this.tx = new TransactionTemplate(transactions);
+        this.machines = machines; this.tx = new TransactionTemplate(transactions);
     }
 
     public record Reservation(Long bookingId, String machineId) {}
 
-    public Reservation reserve(String farmerId, String type, LocalDate day, String plan, long amountPaise) {
+    public <T> T reserve(String farmerId, String type, LocalDate day, String source, Function<Reservation, T> sameTransaction) {
         ReentrantLock lock = locks.computeIfAbsent(type + "|" + day, key -> new ReentrantLock(true));
         try {
             if (!lock.tryLock(WAIT_SECONDS, TimeUnit.SECONDS)) {
@@ -63,9 +63,8 @@ public class BookingDesk {
             for (String unit : availability.freeUnits(type, day)) {
                 try {
                     return tx.execute(status -> {
-                        TempBooking booking = bookings.saveAndFlush(new TempBooking(farmerId, unit, day, "BOOKED", "APP"));
-                        portalBookings.saveAndFlush(new PortalBooking(booking.getId(), plan, amountPaise));
-                        return new Reservation(booking.getId(), unit);
+                        TempBooking booking = bookings.saveAndFlush(new TempBooking(farmerId, unit, day, "BOOKED", source));
+                        return sameTransaction.apply(new Reservation(booking.getId(), unit));
                     });
                 } catch (DataIntegrityViolationException taken) {
                     // Booked outside this lock (phone line) a moment ago: that transaction rolled back, try the next unit.

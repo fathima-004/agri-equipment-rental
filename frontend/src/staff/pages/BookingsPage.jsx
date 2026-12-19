@@ -36,12 +36,15 @@ export function BookingsPage() {
               </div>
               {b.source === 'CALL' && <span className="tag">Phone</span>}
               {b.source === 'APP' && <span className="tag">App</span>}
+              {b.paymentState === 'PAID' ? <span className="tag good">Paid</span>
+                : b.paymentState === 'AWAITING_ONLINE' ? <span className="tag warn">Paying online</span>
+                : <span className="tag bad">Unpaid</span>}
               {b.blockedReason ? <span className="tag muted">{dayLabel(b.day) === 'Today' ? 'Waiting for unit' : 'Later'}</span>
                 : <span className="tag good">Ready to collect</span>}
             </button>
           </li>)}
         </ul>
       </section>)}
-    {booking && <BookingModal booking={booking} onClose={() => setBooking(null)} onHandedOver={() => { setBooking(null); reload(); }}/>}
+    {booking && <BookingModal booking={booking} onClose={() => setBooking(null)} onHandedOver={() => { setBooking(null); reload(); }} onPaid={reload}/>}
   </>;
 }

@@ -23,9 +23,10 @@ public final class StaffViews {
 
     public record StaffHome(List<RentalCard> rentedOut, List<InventoryItem> inventory) {}
 
+    /** paymentState: UNPAID (take it at the counter), AWAITING_ONLINE (farmer is paying in the app) or PAID. */
     public record BookingRow(Long id, String machineId, String type, String photoUrl, LocalDate day, String status,
                              String source, String farmerId, String farmerName, String farmerPhone, String village,
-                             String blockedReason) {}
+                             String blockedReason, String paymentState, long dayPricePaise, Long orderId) {}
 
     public record MaintenanceRow(Long id, String machineId, String type, String photoUrl, String issue,
                                  String priority, String source, String status, Instant reportedAt, Instant doneAt) {}

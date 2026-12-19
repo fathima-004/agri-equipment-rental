@@ -1,5 +1,10 @@
 package com.dharti360.api.staff.service;
 
+import com.dharti360.api.farmerportal.service.BookingDesk;
+import com.dharti360.api.payment.model.*;
+import com.dharti360.api.payment.repository.*;
+import com.dharti360.api.payment.service.*;
+import com.dharti360.api.payment.view.PaymentViews.*;
 import com.dharti360.api.staff.model.*;
 import com.dharti360.api.staff.repository.*;
 import com.dharti360.api.staff.view.StaffViews.*;
@@ -15,6 +20,7 @@ import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+/** Staff screens. Units out in the field and paid pickups are read from active_equipment only. */
 @Service
 public class StaffService {
     static final ZoneId IST = ZoneId.of("Asia/Kolkata");
@@ -22,36 +28,39 @@ public class StaffService {
     private static final Map<String, Integer> PRIORITY = Map.of("HIGH", 0, "MEDIUM", 1, "LOW", 2);
 
     private final EquipmentTypeRepository types;
-    private final RentalRepository rentals;
+    private final ActiveEquipmentRepository active;
+    private final RentalOrderRepository orders;
     private final MaintenanceRepository maintenance;
     private final TempMachineRepository machines;
     private final TempBookingRepository bookings;
     private final TempFarmerRepository farmers;
     private final VideoInspectionRepository videos;
-    private final Clock clock;
+    private final PaymentService payments;
+    private final RentalLedger ledger;
+    private final BookingDesk desk;
 
-    public StaffService(EquipmentTypeRepository types, RentalRepository rentals, MaintenanceRepository maintenance,
-                        TempMachineRepository machines, TempBookingRepository bookings, TempFarmerRepository farmers,
-                        VideoInspectionRepository videos) {
-        this.types = types; this.rentals = rentals; this.maintenance = maintenance; this.machines = machines;
-        this.bookings = bookings; this.farmers = farmers; this.videos = videos;
-        this.clock = Clock.systemUTC();
+    public StaffService(EquipmentTypeRepository types, ActiveEquipmentRepository active, RentalOrderRepository orders,
+                        MaintenanceRepository maintenance, TempMachineRepository machines, TempBookingRepository bookings,
+                        TempFarmerRepository farmers, VideoInspectionRepository videos, PaymentService payments,
+                        RentalLedger ledger, BookingDesk desk) {
+        this.types = types; this.active = active; this.orders = orders; this.maintenance = maintenance; this.machines = machines;
+        this.bookings = bookings; this.farmers = farmers; this.videos = videos; this.payments = payments; this.ledger = ledger;
+        this.desk = desk;
     }
 
     @Transactional(readOnly = true)
     public StaffHome home() {
-        Instant now = clock.instant();
+        Instant now = Instant.now();
         Map<String, EquipmentType> catalogue = catalogue();
         Map<String, TempMachine> fleet = fleet();
-        List<Rental> out = rentals.findByStatus("OUT");
-        Set<String> outIds = out.stream().map(Rental::getMachineId).collect(Collectors.toSet());
+        List<ActiveEquipment> out = active.findByStatus(ActiveEquipment.OUT);
+        Set<String> outIds = out.stream().map(ActiveEquipment::getMachineId).collect(Collectors.toSet());
         Set<String> brokenIds = brokenIds();
         Set<String> bookedToday = waitingBookings(LocalDate.now(IST), LocalDate.now(IST)).stream()
                 .map(TempBooking::getMachineId).collect(Collectors.toSet());
 
-        List<RentalCard> cards = out.stream().map(r -> card(r, fleet, catalogue, now))
-                .sorted(Comparator.comparingInt(RentalCard::progress).reversed()
-                        .thenComparing(RentalCard::dueAt))
+        List<RentalCard> cards = out.stream().map(a -> card(a, fleet, catalogue, now))
+                .sorted(Comparator.comparingInt(RentalCard::progress).reversed().thenComparing(RentalCard::dueAt))
                 .toList();
 
         Map<String, List<TempMachine>> byType = fleet.values().stream()
@@ -72,79 +81,102 @@ public class StaffService {
         return new StaffHome(cards, inventory);
     }
 
-    /** Bookings from today on that the farmer has not collected yet, earliest first. */
+    /** Bookings from today on that have not been picked up, earliest first, with their payment state. */
     @Transactional(readOnly = true)
     public List<BookingRow> bookings() {
         LocalDate today = LocalDate.now(IST);
         Map<String, EquipmentType> catalogue = catalogue();
         Map<String, TempMachine> fleet = fleet();
-        Map<String, TempFarmer> people = farmers.findAll().stream()
-                .collect(Collectors.toMap(TempFarmer::getId, Function.identity()));
-        Set<String> outIds = rentals.findByStatus("OUT").stream().map(Rental::getMachineId).collect(Collectors.toSet());
+        Map<String, TempFarmer> people = farmers.findAll().stream().collect(Collectors.toMap(TempFarmer::getId, Function.identity()));
+        Set<String> outIds = active.findByStatus(ActiveEquipment.OUT).stream().map(ActiveEquipment::getMachineId).collect(Collectors.toSet());
         Set<String> brokenIds = brokenIds();
-        return waitingBookings(today, today.plusDays(30)).stream()
+        List<TempBooking> waiting = waitingBookings(today, today.plusDays(30));
+        Map<Long, RentalOrder> orderOf = orders.findByBookingIdIn(waiting.stream().map(TempBooking::getId).toList()).stream()
+                .collect(Collectors.toMap(RentalOrder::getBookingId, Function.identity(), (a, b) -> a.getId() > b.getId() ? a : b));
+        Set<Long> paid = active.findByStatus(ActiveEquipment.PAID).stream().map(ActiveEquipment::getBookingId)
+                .filter(Objects::nonNull).collect(Collectors.toSet());
+        return waiting.stream()
                 .sorted(Comparator.comparing(TempBooking::getDay).thenComparing(TempBooking::getMachineId, StaffService::unitOrder))
                 .map(b -> {
                     TempMachine machine = fleet.get(b.getMachineId());
                     String typeName = machine == null ? "Machine" : machine.getType();
                     EquipmentType type = catalogue.get(typeName);
                     TempFarmer farmer = people.get(b.getFarmerId());
+                    RentalOrder order = orderOf.get(b.getId());
+                    String state = paid.contains(b.getId()) ? "PAID"
+                            : order != null && RentalOrder.AWAITING_PAYMENT.equals(order.getStatus()) ? "AWAITING_ONLINE" : "UNPAID";
                     String blocked = b.getDay().isAfter(today) ? "Booked for a later day"
                             : outIds.contains(b.getMachineId()) ? "Unit is still out with another farmer"
                             : brokenIds.contains(b.getMachineId()) ? "Unit is in maintenance" : null;
                     return new BookingRow(b.getId(), b.getMachineId(), typeName, type == null ? null : type.getPhotoUrl(),
                             b.getDay(), b.getStatus(), b.getSource(), b.getFarmerId(),
                             farmer == null ? "Farmer " + b.getFarmerId() : farmer.getName(),
-                            farmer == null ? null : farmer.getPhone(), farmer == null ? null : farmer.getVillage(), blocked);
+                            farmer == null ? null : farmer.getPhone(), farmer == null ? null : farmer.getVillage(), blocked,
+                            state, type == null ? 0 : type.getRatePaisePerHour() * PaymentService.DAY_HOURS,
+                            order == null ? null : order.getId());
                 })
                 .toList();
     }
 
-    /** The farmer collects a booked unit: the QR must match the unit and the unit must be free. */
-    @Transactional
+    /** Money taken at the counter (cash, UPI QR, card machine) for a booking. Creates the active-equipment row. */
+    public void counterPayment(Long bookingId, CounterPayment request) {
+        if (request == null) throw bad("Choose how the farmer paid.");
+        payments.takeCounterPayment(bookingId, request.plan(), request.method(), request.reference());
+    }
+
+    /** A farmer at the counter without a booking: hold a unit (same mutex as the app) and take payment in one step. */
+    public Long walkIn(WalkIn request) {
+        if (request == null || request.type() == null || request.farmerId() == null) throw bad("Choose the machine and the farmer.");
+        LocalDate day = request.day() == null ? LocalDate.now(IST) : request.day();
+        if (day.isBefore(LocalDate.now(IST))) throw bad("Pick today or a later day.");
+        if (!types.existsById(request.type())) throw bad("Unknown machine type.");
+        if (!farmers.existsById(request.farmerId())) throw bad("Unknown farmer.");
+        String plan = request.plan() == null ? "FULL" : request.plan().toUpperCase(Locale.ROOT);
+        return desk.reserve(request.farmerId(), request.type(), day, "COUNTER", r -> {
+            RentalOrder order = payments.openOrder(r.bookingId(), request.farmerId(), r.machineId(), request.type(), day, plan, "COUNTER", null);
+            payments.settleAtCounter(order, request.method(), request.reference());
+            return order.getId();
+        });
+    }
+
+    /** The farmer collects a paid unit: the QR must match and the unit must be free. */
     public RentalCard handOver(Long bookingId, Handover request) {
         TempBooking booking = bookings.findById(bookingId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking not found."));
-        if (!WAITING.contains(booking.getStatus()) || rentals.existsByBookingId(bookingId)) {
-            throw conflict("This booking has already been collected or closed.");
-        }
         if (booking.getDay().isAfter(LocalDate.now(IST))) throw conflict("This booking is for " + booking.getDay() + ".");
+        ActiveEquipment paid = active.findByBookingId(bookingId)
+                .orElseThrow(() -> conflict("Not paid yet. Take payment at the counter first."));
+        if (!ActiveEquipment.PAID.equals(paid.getStatus())) throw conflict("This booking has already been collected.");
         requireQr(request == null ? null : request.qr(), booking.getMachineId());
         requireVideo(request.videoId());
-        if (rentals.existsByMachineIdAndStatus(booking.getMachineId(), "OUT")) throw conflict("Unit " + booking.getMachineId() + " is still out.");
+        if (active.existsByMachineIdAndStatus(booking.getMachineId(), ActiveEquipment.OUT)) throw conflict("Unit " + booking.getMachineId() + " is still out.");
         if (maintenance.existsByMachineIdAndStatus(booking.getMachineId(), "OPEN")) throw conflict("Unit " + booking.getMachineId() + " is in maintenance.");
         int hours = request.hours() == null ? 8 : request.hours();
         if (hours < 1 || hours > 72) throw bad("Rental length must be 1 to 72 hours.");
-        TempFarmer farmer = farmers.findById(booking.getFarmerId()).orElse(null);
-        Instant now = clock.instant();
-        Rental rental = rentals.save(new Rental(booking.getMachineId(), bookingId,
-                farmer == null ? "Farmer " + booking.getFarmerId() : farmer.getName(),
-                farmer == null ? "0000000000" : farmer.getPhone(), farmer == null ? null : farmer.getVillage(),
-                now, now.plus(Duration.ofHours(hours)), request.videoId()));
-        booking.setStatus("ON_THE_WAY");
-        bookings.save(booking);
-        return card(rental, fleet(), catalogue(), now);
+        Instant now = Instant.now();
+        ActiveEquipment out = ledger.handOut(paid.getId(), now, now.plus(Duration.ofHours(hours)), request.videoId());
+        return card(out, fleet(), catalogue(), now);
     }
 
-    /** The unit comes back: QR must match. A problem found in the check opens a maintenance task. */
+    /** The unit comes back: QR must match. It leaves active_equipment for the item history. */
     @Transactional
-    public void returnUnit(Long rentalId, Return request) {
-        Rental rental = rentals.findById(rentalId)
+    public void returnUnit(Long activeId, Return request) {
+        ActiveEquipment a = active.findById(activeId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Rental not found."));
-        if (!"OUT".equals(rental.getStatus())) throw conflict("This unit has already been returned.");
-        requireQr(request == null ? null : request.qr(), rental.getMachineId());
+        if (!ActiveEquipment.OUT.equals(a.getStatus())) throw conflict("This unit is not out.");
+        requireQr(request == null ? null : request.qr(), a.getMachineId());
         requireVideo(request.videoId());
-        rental.markReturned(request.videoId());
-        rentals.save(rental);
         String issue = request.issue() == null ? "" : request.issue().strip();
-        if (!issue.isEmpty()) {
-            if (issue.length() > 200) throw bad("Issue must be 200 characters or fewer.");
-            maintenance.save(new MaintenanceTask(rental.getMachineId(), issue, "HIGH", "RETURN_CHECK", clock.instant()));
-        }
-        if (rental.getBookingId() != null) {
-            bookings.findById(rental.getBookingId()).ifPresent(b -> { b.setStatus("DONE"); bookings.save(b); });
-        }
+        if (issue.length() > 200) throw bad("Issue must be 200 characters or fewer.");
+        ledger.close(activeId, request.videoId(), issue.isEmpty() ? null : issue);
+        if (!issue.isEmpty()) maintenance.save(new MaintenanceTask(a.getMachineId(), issue, "HIGH", "RETURN_CHECK", Instant.now()));
     }
+
+    @Transactional(readOnly = true)
+    public List<TransactionRow> transactions() { return ledger.transactions(null); }
+
+    @Transactional(readOnly = true)
+    public List<ItemRow> items() { return ledger.items(); }
 
     /** Open tasks first (high priority, oldest first), then the last 50 finished ones. */
     @Transactional(readOnly = true)
@@ -192,23 +224,24 @@ public class StaffService {
         if (videoId != null && !videos.existsById(videoId)) throw bad("Inspection video not found. Upload it again.");
     }
 
-    private RentalCard card(Rental r, Map<String, TempMachine> fleet, Map<String, EquipmentType> catalogue, Instant now) {
-        TempMachine machine = fleet.get(r.getMachineId());
+    private RentalCard card(ActiveEquipment a, Map<String, TempMachine> fleet, Map<String, EquipmentType> catalogue, Instant now) {
+        TempMachine machine = fleet.get(a.getMachineId());
         String typeName = machine == null ? "Machine" : machine.getType();
         EquipmentType type = catalogue.get(typeName);
-        long total = Math.max(1, Duration.between(r.getStartedAt(), r.getDueAt()).toSeconds());
-        long used = Math.max(0, Duration.between(r.getStartedAt(), now).toSeconds());
+        long total = Math.max(1, Duration.between(a.getStartedAt(), a.getDueAt()).toSeconds());
+        long used = Math.max(0, Duration.between(a.getStartedAt(), now).toSeconds());
         int progress = (int) Math.min(100, used * 100 / total);
-        long minutesLeft = Duration.between(now, r.getDueAt()).toMinutes();
-        return new RentalCard(r.getId(), r.getMachineId(), typeName, type == null ? null : type.getPhotoUrl(),
-                r.getFarmerName(), r.getFarmerPhone(), r.getVillage(), r.getStartedAt(), r.getDueAt(),
-                progress, now.isAfter(r.getDueAt()), minutesLeft, type == null ? 0 : type.getRatePaisePerHour());
+        long minutesLeft = Duration.between(now, a.getDueAt()).toMinutes();
+        return new RentalCard(a.getId(), a.getMachineId(), typeName, type == null ? null : type.getPhotoUrl(),
+                a.getFarmerName(), a.getFarmerPhone(), a.getVillage(), a.getStartedAt(), a.getDueAt(),
+                progress, now.isAfter(a.getDueAt()), minutesLeft, type == null ? 0 : type.getRatePaisePerHour());
     }
 
     private List<TempBooking> waitingBookings(LocalDate from, LocalDate to) {
+        Set<Long> out = active.findByStatus(ActiveEquipment.OUT).stream().map(ActiveEquipment::getBookingId)
+                .filter(Objects::nonNull).collect(Collectors.toSet());
         return bookings.findByDayBetweenAndStatusNot(from, to, "CANCELLED").stream()
-                .filter(b -> WAITING.contains(b.getStatus()))
-                .filter(b -> !rentals.existsByBookingId(b.getId()))
+                .filter(b -> WAITING.contains(b.getStatus()) && !out.contains(b.getId()))
                 .toList();
     }
 

@@ -6,6 +6,7 @@ import { MaintenancePage } from './pages/MaintenancePage';
 import { ComplaintsPage } from './pages/ComplaintsPage';
 import { MissedCallsPage } from './pages/MissedCallsPage';
 import { PaymentsPage } from './pages/PaymentsPage';
+import { HistoryPage } from './pages/HistoryPage';
 
 const tabs = [
   { path: '/staff', label: 'Home', page: HomePage },
@@ -13,6 +14,7 @@ const tabs = [
   { path: '/staff/maintenance', label: 'Maintenance', page: MaintenancePage },
   { path: '/staff/complaints', label: 'Complaints', page: ComplaintsPage },
   { path: '/staff/missed-calls', label: 'Missed calls', page: MissedCallsPage },
+  { path: '/staff/history', label: 'History', page: HistoryPage },
 ];
 const hidden = [{ path: '/staff/payments', page: PaymentsPage }];
 

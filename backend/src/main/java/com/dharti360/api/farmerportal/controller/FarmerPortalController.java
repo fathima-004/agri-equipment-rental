@@ -4,6 +4,7 @@ import com.dharti360.api.farmerportal.service.FarmerPortalService;
 import com.dharti360.api.farmerportal.view.PortalViews.*;
 import com.dharti360.api.login.model.Role;
 import com.dharti360.api.login.view.AccountView;
+import com.dharti360.api.payment.view.PaymentViews.*;
 import org.springframework.http.*;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -28,10 +29,19 @@ public class FarmerPortalController {
 
     @PostMapping("/bookings")
     @ResponseStatus(HttpStatus.CREATED)
-    public Booked book(@RequestBody BookingRequest request, Authentication auth) { return portal.book(account(auth), request); }
+    public CheckoutView book(@RequestBody BookingRequest request,
+                             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+                             Authentication auth) {
+        return portal.book(account(auth), request, idempotencyKey);
+    }
 
+    /** Item history: the farmer's orders with instalments and order events, plus older bookings without an order. */
     @GetMapping("/history")
-    public List<HistoryRow> history(Authentication auth) { return portal.history(account(auth)); }
+    public History history(Authentication auth) { return portal.history(account(auth)); }
+
+    /** Transaction history: every payment of the farmer's orders. */
+    @GetMapping("/transactions")
+    public List<TransactionRow> transactions(Authentication auth) { return portal.transactions(account(auth)); }
 
     @GetMapping("/complaints")
     public List<ComplaintRow> complaints(Authentication auth) { return portal.complaints(account(auth)); }

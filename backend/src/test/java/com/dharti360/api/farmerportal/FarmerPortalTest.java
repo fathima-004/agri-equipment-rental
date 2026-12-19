@@ -4,6 +4,8 @@ import com.dharti360.api.call.repository.*;
 import com.dharti360.api.farmer.view.FarmerProfileInput;
 import com.dharti360.api.farmerportal.service.*;
 import com.dharti360.api.farmerportal.view.PortalViews.*;
+import com.dharti360.api.payment.service.PaymentService;
+import com.dharti360.api.payment.view.PaymentViews.*;
 import com.dharti360.api.login.model.*;
 import com.dharti360.api.login.service.LoginService;
 import com.dharti360.api.staff.service.StaffService;
@@ -26,6 +28,7 @@ class FarmerPortalTest {
     @Autowired FarmerPortalService portal;
     @Autowired LoginService login;
     @Autowired StaffService staff;
+    @Autowired PaymentService payments;
     @Autowired TempFarmerRepository tempFarmers;
     @Autowired TempBookingRepository bookings;
     @Autowired ComplaintRepository complaints;
@@ -49,7 +52,7 @@ class FarmerPortalTest {
         for (String farmer : farmers) {
             jobs.add(pool.submit(() -> {
                 start.await();
-                try { desk.reserve(farmer, "Straw reaper", day, "FULL", 960000); won.incrementAndGet(); }
+                try { desk.reserve(farmer, "Straw reaper", day, "APP", r -> r); won.incrementAndGet(); }
                 catch (ResponseStatusException e) { if (e.getStatusCode().value() == 409) full.incrementAndGet(); else throw e; }
                 return null;
             }));
@@ -68,8 +71,8 @@ class FarmerPortalTest {
     void phoneBookingOutsideTheLockIsRespected() {
         LocalDate day = today().plusDays(6);
         bookings.saveAndFlush(new TempBooking("1001", "SR1", day, "BOOKED", "CALL"));
-        assertEquals("SR2", desk.reserve("1002", "Straw reaper", day, "EMI", 960000).machineId());
-        var none = assertThrows(ResponseStatusException.class, () -> desk.reserve("1003", "Straw reaper", day, "FULL", 960000));
+        assertEquals("SR2", desk.reserve("1002", "Straw reaper", day, "APP", r -> r).machineId());
+        var none = assertThrows(ResponseStatusException.class, () -> desk.reserve("1003", "Straw reaper", day, "APP", r -> r));
         assertEquals(409, none.getStatusCode().value());
     }
 
@@ -86,17 +89,40 @@ class FarmerPortalTest {
         assertEquals(50000L * 8, drills.dayPricePaise());
 
         LocalDate day = today().plusDays(1);
-        Booked booked = portal.book(account, new BookingRequest("Seed drill", day, "emi"));
-        assertEquals("EMI", booked.plan());
-        assertThrows(ResponseStatusException.class, () -> portal.book(account, new BookingRequest("Seed drill", day, "FULL")),
+        CheckoutView checkout = portal.book(account, new BookingRequest("Seed drill", day, "emi"), "tap-0001");
+        assertEquals("PENDING", checkout.status());
+        assertEquals("SANDBOX", checkout.provider());
+        assertEquals(1, checkout.instalmentNo());
+        assertEquals(3, checkout.instalments());
+        assertNotNull(checkout.providerOrderId());
+        assertEquals(checkout.paymentId(), portal.book(account, new BookingRequest("Seed drill", day, "EMI"), "tap-0001").paymentId(),
+                "same Idempotency-Key, same payment");
+        assertThrows(ResponseStatusException.class, () -> portal.book(account, new BookingRequest("Seed drill", day, "FULL"), "tap-0002"),
                 "same machine type, same day, twice");
-        assertEquals(booked.bookingId(), portal.home(account).upcoming().get(0).bookingId());
-        HistoryRow row = portal.history(account).get(0);
-        assertEquals("EMI", row.plan());
-        assertEquals(400000L, row.amountPaise());
-        assertTrue(staff.bookings().stream().anyMatch(b -> b.id().equals(booked.bookingId()) && b.farmerName().equals("Geeta Bai")));
+        assertEquals("AWAITING_PAYMENT", portal.home(account).upcoming().get(0).status());
 
-        ComplaintRow complaint = portal.complain(account, new ComplaintRequest("BREAKDOWN", booked.machineId(), "Seed tube came loose after one hour"));
+        CheckoutView paid = payments.simulateSandbox(checkout.paymentId(), true);
+        assertEquals("SUCCEEDED", paid.status());
+        assertEquals("PAID", paid.orderStatus());
+        MyMachine mine = portal.home(account).upcoming().get(0);
+        assertEquals("PAID", mine.status());
+        assertNotNull(mine.activeId(), "comes from active_equipment");
+
+        OrderRow order = portal.history(account).orders().get(0);
+        assertEquals(400000L, order.totalPaise());
+        assertEquals(order.totalPaise(), order.instalments().stream().mapToLong(InstalmentRow::amountPaise).sum());
+        assertEquals(order.instalments().get(0).amountPaise(), order.paidPaise());
+        assertTrue(order.events().stream().anyMatch(e -> e.status().equals("PAID")));
+        assertNotNull(order.nextPaymentId(), "instalment 2 is still due");
+        assertEquals(3, portal.transactions(account).size());
+        assertTrue(staff.bookings().stream().anyMatch(b -> b.id().equals(order.bookingId()) && b.paymentState().equals("PAID")));
+
+        // Second instalment can be paid later through the same checkout.
+        CheckoutView second = payments.startCheckout(order.nextPaymentId());
+        assertEquals(2, second.instalmentNo());
+        assertEquals("SUCCEEDED", payments.simulateSandbox(order.nextPaymentId(), true).status());
+
+        ComplaintRow complaint = portal.complain(account, new ComplaintRequest("BREAKDOWN", order.machineId(), "Seed tube came loose after one hour"));
         var stored = complaints.findById(complaint.id()).orElseThrow();
         assertEquals("APP", stored.getSource());
         assertEquals("Seed tube came loose after one hour", stored.getDescription());

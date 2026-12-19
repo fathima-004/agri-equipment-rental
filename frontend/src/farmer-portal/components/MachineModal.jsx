@@ -22,11 +22,12 @@ export function MachineModal({ machine, profileComplete, onClose, onBooked, navi
 
   async function pay(plan) {
     setBusy(plan); setError('');
+    // One key per choice: a double tap or a network retry gets the same order back.
+    const key = `${plan}-${day}-${crypto.randomUUID()}`.slice(0, 64);
     try {
-      const booked = await farmerApi.book(machine.type, day, plan);
+      const checkout = await farmerApi.book(machine.type, day, plan, key);
       onBooked();
-      navigate(`/farmer/payments?booking=${booked.bookingId}&plan=${plan.toLowerCase()}`
-        + `&amount=${booked.amountPaise}&unit=${booked.machineId}&type=${encodeURIComponent(booked.type)}&day=${booked.day}`);
+      navigate(`/farmer/payments?payment=${checkout.paymentId}`);
     } catch (failure) {
       setError(failure.message);
       // Someone may have taken the last unit: refresh the counts.
@@ -50,6 +51,7 @@ export function MachineModal({ machine, profileComplete, onClose, onBooked, navi
         <dl className="facts">
           <div><dt>Specs</dt><dd>{machine.specs}</dd></div>
           <div><dt>Price</dt><dd><strong>{rupees(machine.dayPricePaise)}</strong> a day <span className="app-muted">(8 h × {rupees(machine.ratePaisePerHour)})</span></dd></div>
+          <div><dt>EMI</dt><dd>3 parts: today, then 30 and 60 days after the rental day</dd></div>
           <div><dt>Deposit</dt><dd>{rupees(machine.depositPaise)}, returned with the machine</dd></div>
           <div><dt>Operator</dt><dd>{machine.requiresOperator ? 'Comes with a trained operator' : 'Fits your tractor, no operator'}</dd></div>
         </dl>
@@ -63,7 +65,7 @@ export function MachineModal({ machine, profileComplete, onClose, onBooked, navi
           <strong>{dayLabel(d.day)}</strong><span>{d.free === 0 ? 'Full' : `${d.free} free`}</span>
         </button>)}
       </div>}
-    {chosen && chosen.free > 0 && <p className="app-muted hold-note">Choosing how to pay holds one {machine.type.toLowerCase()} for you on {dayLabel(chosen.day).toLowerCase()}.</p>}
+    {chosen && chosen.free > 0 && <p className="app-muted hold-note">Choosing how to pay holds one {machine.type.toLowerCase()} for you on {dayLabel(chosen.day).toLowerCase()} for 15 minutes while you pay.</p>}
     {error && <div className="alert" role="alert">{error}</div>}
   </Modal>;
 }

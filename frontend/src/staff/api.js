@@ -36,6 +36,10 @@ export const staffApi = {
   callbacks: all => get('/api/call/callbacks' + (all ? '?all=true' : '')),
   callbackDone: (id, note) => send(`/api/call/callbacks/${id}/done`, { note }),
   farmers: () => get('/api/temp/farmers'),
+  counterPayment: (bookingId, body) => send(`/api/staff/bookings/${bookingId}/counter-payment`, body),
+  walkIn: body => send('/api/staff/walk-in', body),
+  transactions: () => get('/api/staff/transactions'),
+  history: () => get('/api/staff/history'),
   /** Stores an inspection clip (existing video API) and returns its record, whose id the handover/return needs. */
   async uploadVideo({ machine, phase, file }) {
     const token = await csrf();

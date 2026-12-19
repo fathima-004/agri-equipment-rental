@@ -6,10 +6,12 @@ import { HistoryPage } from './pages/HistoryPage';
 import { HelpPage } from './pages/HelpPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { PaymentsPage } from './pages/PaymentsPage';
+import { TransactionsPage } from './pages/TransactionsPage';
 
 const tabs = [
   { path: '/farmer', label: 'Home', page: HomePage },
   { path: '/farmer/bookings', label: 'My bookings', page: HistoryPage },
+  { path: '/farmer/transactions', label: 'Payments', page: TransactionsPage },
   { path: '/farmer/help', label: 'Help', page: HelpPage },
   { path: '/farmer/profile', label: 'Profile', page: ProfilePage },
 ];

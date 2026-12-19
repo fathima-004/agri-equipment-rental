@@ -16,3 +16,19 @@
 .farmer-app .workspace-account { margin-top:0; }
 @media (max-width:760px) { .help-grid { grid-template-columns:1fr; } }
 .pay-amount { font-size:1.2rem; font-weight:750; color:#302932; margin:.25rem 0; }
+.farmer-app button.rental-card.pending { border-left-color:#c98a00; }
+.checkout { display:grid; justify-items:center; padding-top:1rem; }
+.checkout-card { width:min(520px,100%); display:grid; gap:.6rem; padding:1.5rem; background:white; border:1px solid var(--line); border-radius:14px; text-align:center; }
+.checkout-card p { margin:0; }
+.checkout-amount { font-size:2.2rem; font-weight:800; letter-spacing:-.02em; color:#302932; }
+.hold-timer { font-weight:650; color:var(--teal); }
+.hold-timer.urgent { color:#b3261e; }
+.sandbox-box { display:grid; gap:.5rem; justify-items:center; padding:1rem; border:1px dashed #c9b7c4; border-radius:10px; background:#fbf8fa; }
+.checkout-done { display:flex; gap:.75rem; align-items:flex-start; text-align:left; padding:1rem; border-radius:10px; background:#e3f4e8; }
+.checkout-done p { margin:.2rem 0 0; }
+.checkout-links { justify-content:center; }
+.order-details summary { cursor:pointer; font-size:.85rem; color:var(--teal); font-weight:650; margin-top:.4rem; }
+.instalments { list-style:none; padding:0; margin:.6rem 0; display:grid; gap:.35rem; font-size:.88rem; }
+.instalments li { display:flex; gap:.6rem; align-items:center; }
+.timeline { margin:.6rem 0 0; padding-left:1.1rem; display:grid; gap:.3rem; font-size:.88rem; }
+.mono { font-family:ui-monospace,monospace; }

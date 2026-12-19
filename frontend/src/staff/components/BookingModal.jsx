@@ -3,11 +3,13 @@ import { Modal } from '../../shared/Modal';
 import { QrScanner } from './QrScanner';
 import { VideoStep } from './VideoStep';
 import { staffApi } from '../api';
-import { dayLabel } from '../../shared/format';
+import { dayLabel, rupees } from '../../shared/format';
+import { CounterPayment } from './CounterPayment';
 
 const SOURCE = { CALL: 'Phone call', APP: 'Farmer app', SEED: 'Counter', MISSED_CALL: 'Missed call' };
 
-export function BookingModal({ booking, onClose, onHandedOver }) {
+export function BookingModal({ booking, onClose, onHandedOver, onPaid }) {
+  const [paid, setPaid] = useState(booking.paymentState === 'PAID');
   const [qr, setQr] = useState('');
   const [videoId, setVideoId] = useState(null);
   const [hours, setHours] = useState(8);
@@ -15,7 +17,7 @@ export function BookingModal({ booking, onClose, onHandedOver }) {
   const [error, setError] = useState('');
 
   const scanned = qr.trim().toUpperCase().replace(/^DHARTI:/, '');
-  const ready = !booking.blockedReason && scanned === booking.machineId.toUpperCase() && videoId;
+  const ready = paid && !booking.blockedReason && scanned === booking.machineId.toUpperCase() && videoId;
 
   async function confirm() {
     setBusy(true); setError('');
@@ -37,9 +39,13 @@ export function BookingModal({ booking, onClose, onHandedOver }) {
         <div><dt>Day</dt><dd>{dayLabel(booking.day)}</dd></div>
         <div><dt>Booked by</dt><dd>{SOURCE[booking.source] || booking.source}</dd></div>
         <div><dt>Status</dt><dd>{booking.status === 'CONFIRMED' ? 'Confirmed' : 'Booked'}</dd></div>
+        <div><dt>Payment</dt><dd>{paid ? <span className="tag good">Paid</span>
+          : booking.paymentState === 'AWAITING_ONLINE' ? <span className="tag warn">Farmer is paying in the app</span>
+          : <span className="tag bad">Not paid · {rupees(booking.dayPricePaise)}</span>}</dd></div>
       </dl>
     </div>
-    {booking.blockedReason ? <div className="alert info" role="status">{booking.blockedReason}. Handover opens on the day, when the unit is free.</div>
+    {!paid && <CounterPayment bookingId={booking.id} pricePaise={booking.dayPricePaise} onPaid={() => { setPaid(true); onPaid?.(); }}/>}
+    {!paid ? null : booking.blockedReason ? <div className="alert info" role="status">{booking.blockedReason}. Handover opens on the day, when the unit is free.</div>
       : <div className="check-flow">
         <p className="app-muted">Farmer is here to collect. Check the machine out.</p>
         <QrScanner expected={booking.machineId} value={qr} onScan={setQr}/>

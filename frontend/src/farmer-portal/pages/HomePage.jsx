@@ -4,7 +4,6 @@ import { useLoad } from '../../shared/useLoad';
 import { dayLabel, duration, rupees, time } from '../../shared/format';
 import { Empty, ErrorNote, Loading } from '../../shared/Status';
 import { MachineModal } from '../components/MachineModal';
-import { BOOKING_STATUS } from '../status';
 
 export function HomePage({ navigate }) {
   const { data, error, reload } = useLoad(farmerApi.home, 60000);
@@ -26,7 +25,7 @@ export function HomePage({ navigate }) {
       </div>
       {mine.length === 0 ? <Empty title="You have not rented anything yet.">Pick a machine below to book it.</Empty> :
         <ul className="rental-list">
-          {data.withMe.map(m => <li key={'r' + m.rentalId} className={'rental-card static' + (m.overdue ? ' overdue' : '')}>
+          {data.withMe.map(m => <li key={'r' + m.activeId} className={'rental-card static' + (m.overdue ? ' overdue' : '')}>
             <img src={m.photoUrl} alt=""/>
             <div className="rental-main">
               <div className="rental-top">
@@ -37,16 +36,29 @@ export function HomePage({ navigate }) {
               <div className="progress" aria-label={`${m.progress}% of rental time used`}><span className={m.overdue ? 'over' : ''} style={{ width: m.progress + '%' }}/></div>
             </div>
           </li>)}
-          {data.upcoming.map(m => <li key={'b' + m.bookingId} className="rental-card static upcoming">
-            <img src={m.photoUrl} alt=""/>
-            <div className="rental-main">
-              <div className="rental-top">
-                <strong>{m.machineId} · {m.type}</strong>
-                <span className="tag">{BOOKING_STATUS[m.status]?.label || m.status}</span>
+          {data.upcoming.map(m => m.status === 'AWAITING_PAYMENT'
+            ? <li key={'o' + m.orderId}>
+              <button type="button" className="rental-card upcoming pending" onClick={() => navigate(`/farmer/payments?payment=${m.paymentId}`)}>
+                <img src={m.photoUrl} alt=""/>
+                <div className="rental-main">
+                  <div className="rental-top">
+                    <strong>{m.machineId} · {m.type} · {dayLabel(m.day)}</strong>
+                    <span className="tag warn">Finish payment</span>
+                  </div>
+                  <span className="app-muted">Held for you{m.holdExpiresAt ? ` for ${duration((new Date(m.holdExpiresAt) - Date.now()) / 60000)} more` : ''}. Tap to pay.</span>
+                </div>
+              </button>
+            </li>
+            : <li key={'a' + m.activeId} className="rental-card static upcoming">
+              <img src={m.photoUrl} alt=""/>
+              <div className="rental-main">
+                <div className="rental-top">
+                  <strong>{m.machineId} · {m.type}</strong>
+                  <span className="tag good">Paid</span>
+                </div>
+                <span className="app-muted">Collect {dayLabel(m.day).toLowerCase()} from the Dharti yard</span>
               </div>
-              <span className="app-muted">Collect {dayLabel(m.day).toLowerCase()} from the Dharti yard</span>
-            </div>
-          </li>)}
+            </li>)}
         </ul>}
     </section>
 
