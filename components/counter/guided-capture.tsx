@@ -70,6 +70,7 @@ export function GuidedCapture({
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const startedAtRef = useRef<number>(0);
   const fixtureInputRef = useRef<HTMLInputElement | null>(null);
+  const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
 
   const step = template.steps[activeIndex];
   const currentPreview = previews[step.id];
@@ -140,81 +141,87 @@ export function GuidedCapture({
     });
   }
 
-  async function persistStep(
+  function persistStep(
     stepId: string,
     clipBlob: Blob | null,
     keyframeBlob: Blob | null,
     durationSec: number,
     isFixture: boolean,
     oldMarks: OldMarkBox[],
-  ) {
-    setSaving(true);
-    setError(null);
-    try {
-      const fd = new FormData();
-      fd.set("bookingId", bookingId);
-      fd.set("assetId", assetId);
-      fd.set("assetModel", assetModel);
-      fd.set("phase", phase);
-      fd.set("templateVersion", String(template.version));
-      fd.set("stepId", stepId);
-      fd.set("durationSec", String(durationSec));
-      fd.set("isFixture", String(isFixture));
-      fd.set("oldMarks", JSON.stringify(oldMarks));
-      if (clipBlob) {
-        const ext = clipBlob.type.includes("mp4") ? "mp4" : "webm";
-        fd.set("clip", new File([clipBlob], `${stepId}.${ext}`, { type: clipBlob.type || "video/webm" }));
-      }
-      if (keyframeBlob) {
-        fd.set(
-          "keyframe",
-          new File([keyframeBlob], `${stepId}.png`, { type: keyframeBlob.type || "image/png" }),
-        );
-      }
+  ): Promise<void> {
+    const run = async () => {
+      setSaving(true);
+      setError(null);
+      try {
+        const fd = new FormData();
+        fd.set("bookingId", bookingId);
+        fd.set("assetId", assetId);
+        fd.set("assetModel", assetModel);
+        fd.set("phase", phase);
+        fd.set("templateVersion", String(template.version));
+        fd.set("stepId", stepId);
+        fd.set("durationSec", String(durationSec));
+        fd.set("isFixture", String(isFixture));
+        fd.set("oldMarks", JSON.stringify(oldMarks));
+        if (clipBlob) {
+          const ext = clipBlob.type.includes("mp4") ? "mp4" : "webm";
+          fd.set("clip", new File([clipBlob], `${stepId}.${ext}`, { type: clipBlob.type || "video/webm" }));
+        }
+        if (keyframeBlob) {
+          fd.set(
+            "keyframe",
+            new File([keyframeBlob], `${stepId}.png`, { type: keyframeBlob.type || "image/png" }),
+          );
+        }
 
-      const response = await fetch("/counter/evidence", { method: "POST", body: fd });
-      const res = (await response.json()) as {
-        ok: boolean;
-        error?: string;
-        data?: Record<string, unknown>;
-      };
-      if (!response.ok || !res.ok) {
-        setError(res.error ?? t(locale, "errors.unknown"));
-        return;
-      }
+        const response = await fetch("/counter/evidence", { method: "POST", body: fd });
+        const res = (await response.json()) as {
+          ok: boolean;
+          error?: string;
+          data?: Record<string, unknown>;
+        };
+        if (!response.ok || !res.ok) {
+          setError(res.error ?? t(locale, "errors.unknown"));
+          return;
+        }
 
-      const nowIso = new Date().toISOString();
-      setSavedMap((prev) => ({
-        ...prev,
-        [stepId]: {
-          stepId,
-          clipPath: (res.data?.clipPath as string | null) ?? null,
-          keyframePath: (res.data?.keyframePath as string | null) ?? null,
-          mimeType: clipBlob?.type ?? keyframeBlob?.type ?? "video/webm",
-          durationSec,
-          isFixture,
-          oldMarks,
-          capturedAt: nowIso,
-        },
-      }));
-      setPreviews((prev) => ({
-        ...prev,
-        [stepId]: {
-          ...(prev[stepId] ?? {
-            keyframeUrl: null,
-            clipBlob,
-            keyframeBlob,
+        const nowIso = new Date().toISOString();
+        setSavedMap((prev) => ({
+          ...prev,
+          [stepId]: {
+            stepId,
+            clipPath: (res.data?.clipPath as string | null) ?? null,
+            keyframePath: (res.data?.keyframePath as string | null) ?? null,
+            mimeType: clipBlob?.type ?? keyframeBlob?.type ?? "video/webm",
             durationSec,
             isFixture,
             oldMarks,
-          }),
-          oldMarks,
-          saved: true,
-        },
-      }));
-    } finally {
-      setSaving(false);
-    }
+            capturedAt: nowIso,
+          },
+        }));
+        setPreviews((prev) => ({
+          ...prev,
+          [stepId]: {
+            ...(prev[stepId] ?? {
+              keyframeUrl: null,
+              clipBlob,
+              keyframeBlob,
+              durationSec,
+              isFixture,
+              oldMarks,
+            }),
+            oldMarks,
+            saved: true,
+          },
+        }));
+      } finally {
+        setSaving(false);
+      }
+    };
+
+    const next = saveQueueRef.current.then(run, run);
+    saveQueueRef.current = next;
+    return next;
   }
 
   function startRecording() {
@@ -339,7 +346,7 @@ export function GuidedCapture({
   }
 
   function handleOverlayPointerDown(e: React.PointerEvent<HTMLDivElement>) {
-    if (phase !== "checkout" || !currentPreview?.keyframeUrl) return;
+    if (saving || phase !== "checkout" || !currentPreview?.keyframeUrl) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const x = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
     const y = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
@@ -347,7 +354,7 @@ export function GuidedCapture({
   }
 
   function handleOverlayPointerUp(e: React.PointerEvent<HTMLDivElement>) {
-    if (!dragStart || phase !== "checkout" || !currentPreview) return;
+    if (saving || !dragStart || phase !== "checkout" || !currentPreview) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const endX = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
     const endY = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
@@ -374,7 +381,7 @@ export function GuidedCapture({
   }
 
   function clearOldMarks() {
-    if (!currentPreview) return;
+    if (saving || !currentPreview) return;
     setPreviews((prev) => ({
       ...prev,
       [step.id]: { ...currentPreview, oldMarks: [], saved: false },
