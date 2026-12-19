@@ -10,6 +10,7 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "tsx --test --test-concurrency=1 tests/domain/*.test.ts tests/api/*.test.ts",
+    "test:season": "tsx tests/domain/season.test.ts --season",
     "db:migrate": "prisma migrate dev",
     "db:generate": "prisma generate",
     "db:studio": "prisma studio",
