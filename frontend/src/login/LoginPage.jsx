@@ -5,8 +5,9 @@ import { GoogleButton } from './components/GoogleButton';
 import { RolePicker, roles } from './components/RolePicker';
 import { AdminPortal } from './components/AdminPortal';
 import { RoleSignup } from './components/RoleSignup';
+import { RoleHome } from '../views/RoleHome';
 
-const labels = { FARMER: 'Farmer', SARPANCH: 'Sarpanch', OPERATOR: 'Operator', STAFF: 'Staff', ADMIN: 'Admin' };
+const protectedHomes = new Set(['/farmer', '/sarpanch', '/operator', '/staff', '/admin']);
 
 function roleFromPath() {
   const slug = location.pathname.match(/^\/signup\/([^/]+)\/?$/)?.[1];
@@ -47,9 +48,16 @@ export default function LoginPage() {
         ]);
         if (!active) return;
         setGoogleEnabled(options.googleEnabled);
-        if (current && (current.role === 'ADMIN') === admin) {
-          setAccount(current);
+        if (current) {
           sessionStorage.removeItem('signupRole');
+          if (location.pathname !== current.homePath) {
+            location.replace(current.homePath);
+            return;
+          }
+          setAccount(current);
+        } else if (protectedHomes.has(location.pathname)) {
+          location.replace(admin ? '/admin/login' : '/');
+          return;
         } else if (!admin && (!result || result === 'choose-role')) {
           const pending = await auth.googleProfile().catch(error => { if (error.status === 401) return null; throw error; });
           if (!active || !pending) return;
@@ -98,11 +106,9 @@ export default function LoginPage() {
     event.preventDefault();
     setBusy(true); setError('');
     try {
-      setAccount(await auth.register({ name, role }));
+      const registered = await auth.register({ name, role });
       sessionStorage.removeItem('signupRole');
-      setProfile(null);
-      setRole(null);
-      history.replaceState({}, '', '/');
+      location.replace(registered.homePath);
     } catch (failure) { setError(failure.message); }
     finally { setBusy(false); }
   }
@@ -113,9 +119,13 @@ export default function LoginPage() {
       await auth.logout();
       setAccount(null); setProfile(null); setRole(null); setName(''); setError('');
       sessionStorage.removeItem('signupRole');
-      if (!admin) history.replaceState({}, '', '/');
+      location.replace(admin ? '/admin/login' : '/');
     } catch (failure) { setError(failure.message); }
     finally { setBusy(false); }
+  }
+
+  if (account && account.role !== 'ADMIN') {
+    return <RoleHome account={account} onSignOut={signOut} busy={busy} error={error}/>;
   }
 
   return <main className="login-layout">
@@ -128,16 +138,7 @@ export default function LoginPage() {
       <div className="login-card">
         {error && <div role="alert" className="alert">{error}</div>}
         {loading ? <p role="status">Connecting…</p> : account && admin ?
-          <AdminPortal account={account} onSignOut={signOut} busy={busy}/> : account ? (
-          <div className="signed-in">
-            <span className="success-icon" aria-hidden="true">✓</span>
-            <h1>Welcome, {account.name}.</h1>
-            <p>You are signed in as {labels[account.role]}.</p>
-            <div className="account-email">{account.email}</div>
-            {account.role === 'FARMER' && <p className="verification-status">Identity verification pending</p>}
-            <button className="primary-button" type="button" disabled={busy} onClick={signOut}>Sign out</button>
-          </div>
-        ) : role && !admin ? (
+          <AdminPortal account={account} onSignOut={signOut} busy={busy}/> : role && !admin ? (
           <RoleSignup role={role} profile={profile} name={name} onNameChange={event => setName(event.target.value)}
             onBack={() => chooseRole(null)} onGoogle={() => beginGoogle(role)} onRegister={register}
             onSignOut={signOut} busy={busy} googleEnabled={googleEnabled}/>

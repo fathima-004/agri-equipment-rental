@@ -33,6 +33,7 @@ class LoginIntegrationTest {
             assertTrue(login.resolveGoogle(profile, true, false).isEmpty());
             var account = login.register("Test User", role, profile);
             assertEquals(role, account.role());
+            assertEquals("/" + role.name().toLowerCase(java.util.Locale.ROOT), account.homePath());
             assertEquals(account.id(), login.resolveGoogle(profile, true, false).orElseThrow().id());
             assertThrows(ResponseStatusException.class, () -> login.register("Duplicate", role, profile));
             assertThrows(ResponseStatusException.class, () -> login.resolveGoogle(profile, true, true));
@@ -67,14 +68,16 @@ class LoginIntegrationTest {
     void invitedAccountsOnlyLinkToAuthoritativeGoogleIdentity() {
         var admin = new GoogleProfile("admin-sub", "admin@gmail.com", "Admin");
         assertThrows(ResponseStatusException.class, () -> login.resolveGoogle(admin, false, true));
-        assertThrows(ResponseStatusException.class, () -> login.resolveGoogle(admin, true, false));
+        assertEquals("/admin", login.resolveGoogle(admin, true, false).orElseThrow().homePath());
         assertEquals(Role.ADMIN, login.resolveGoogle(admin, true, true).orElseThrow().role());
         assertThrows(ResponseStatusException.class, () ->
                 login.resolveGoogle(new GoogleProfile("other-sub", admin.email(), "Other"), true, true));
         var staff = login.provisionStaff("Staff", "staff@example.test", Role.STAFF);
         var staffProfile = new GoogleProfile("staff-sub", staff.email(), "Staff");
         assertThrows(ResponseStatusException.class, () -> login.resolveGoogle(staffProfile, false, false));
-        assertEquals(staff.id(), login.resolveGoogle(staffProfile, true, false).orElseThrow().id());
+        var staffAccount = login.resolveGoogle(staffProfile, true, false).orElseThrow();
+        assertEquals(staff.id(), staffAccount.id());
+        assertEquals("/staff", staffAccount.homePath());
     }
 
     @Test

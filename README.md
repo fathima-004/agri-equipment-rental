@@ -57,3 +57,7 @@ packages. The frontend login module contains the page, API client and reusable c
 Google identity is the primary key of user_accounts, and role is assigned once at registration or
 invitation claim. The separate account_invitations table holds pending staff/admin invitations until
 a verified Google identity claims them. The UUID remains a unique application identifier.
+
+After Google sign-in, the server redirects registered users to /farmer, /sarpanch, /operator,
+/staff or /admin using the saved account role. New Google users choose a public registration role.
+The frontend also corrects a signed-in user who navigates to a different workspace URL.

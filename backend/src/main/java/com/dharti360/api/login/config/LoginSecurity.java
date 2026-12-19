@@ -30,6 +30,10 @@ public class LoginSecurity {
                 .requestMatchers("/api/health", "/api/login/csrf", "/api/login/options", "/api/login/google",
                         "/api/login/register", "/api/login/google-profile", "/oauth2/**", "/login/oauth2/**", "/error").permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                .requestMatchers("/api/farmer/**").hasRole("FARMER")
+                .requestMatchers("/api/sarpanch/**").hasRole("SARPANCH")
+                .requestMatchers("/api/operator/**").hasRole("OPERATOR")
+                .requestMatchers("/api/staff/**").hasRole("STAFF")
                 .anyRequest().authenticated())
             .exceptionHandling(exceptions -> exceptions.authenticationEntryPoint(
                 (request, response, failure) -> response.sendError(401)))
@@ -52,7 +56,7 @@ public class LoginSecurity {
                         var account = login.resolveGoogle(profile, authoritative, admin);
                         if (account.isPresent()) {
                             sessions.signIn(account.get(), request, response);
-                            response.sendRedirect(portal);
+                            response.sendRedirect(account.get().homePath());
                             return;
                         }
                     } catch (ResponseStatusException conflict) {

@@ -100,7 +100,7 @@ public class LoginService {
     }
 
     private void requirePortal(Role role, boolean adminPortal) {
-        if ((role == Role.ADMIN) != adminPortal) {
+        if (adminPortal && role != Role.ADMIN) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Use the correct sign-in portal.");
         }
     }
