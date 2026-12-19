@@ -85,8 +85,8 @@ public final class CallPrompts {
     }
 
     public static String badDate(String lang) {
-        return t(lang, "यह तारीख सही नहीं है। तारीख और महीना एक साथ दबाइए, जैसे 2 5 1 2, फिर हैश।",
-                "That date is not valid. Type the day and the month together, for example 2 5 1 2, then press hash.");
+        return t(lang, "यह तारीख सही नहीं है, या निकल चुकी है। आज से अगले छह महीने के अंदर की तारीख, तारीख और महीना एक साथ दबाइए, जैसे 2 5 1 2, फिर हैश।",
+                "That date is not valid or has passed. Type a date within the next six months, day and month together, for example 2 5 1 2, then press hash.");
     }
 
     public static String badEndDate(String lang, LocalDate from) {

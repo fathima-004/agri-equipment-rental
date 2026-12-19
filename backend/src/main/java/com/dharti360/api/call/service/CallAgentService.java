@@ -128,8 +128,12 @@ public class CallAgentService {
         return Optional.empty();
     }
 
+    /** Bookings open this far ahead; a start date beyond it is almost always a past date typed by mistake. */
+    static final int MAX_AHEAD_DAYS = 180;
+
     private void startDate(CallState s, String digits) {
-        Optional<LocalDate> from = dayMonth(digits, LocalDate.now(IST));
+        LocalDate today = LocalDate.now(IST);
+        Optional<LocalDate> from = dayMonth(digits, today).filter(d -> !d.isAfter(today.plusDays(MAX_AHEAD_DAYS)));
         if (from.isEmpty()) { again(s, CallPrompts.badDate(s.lang)); return; }
         s.from = from.get();
         s.errors = 0;
