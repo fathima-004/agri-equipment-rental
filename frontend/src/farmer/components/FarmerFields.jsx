@@ -15,6 +15,10 @@ export function FarmerFields({ values = {} }) {
     <label className="field">Village / locality
       <input name="village" required maxLength={100} placeholder="Your village" defaultValue={values.village || ''}/>
     </label>
+    <label className="field">Total farm area (acres)
+      <input name="farmAreaAcres" type="number" required min="0.01" step="0.01" max="9999999999.99"
+        inputMode="decimal" placeholder="e.g. 2.5" defaultValue={values.farmAreaAcres ?? ''}/>
+    </label>
     <div className="farmer-field-grid">
       <label className="field">District
         <input name="district" required maxLength={100} placeholder="District" defaultValue={values.district || ''}/>
@@ -38,6 +42,6 @@ export function FarmerFields({ values = {} }) {
 
 export function readFarmerFields(form) {
   const fields = new FormData(form);
-  return Object.fromEntries(['phone', 'village', 'district', 'state', 'postalCode', 'preferredLanguage']
+  return Object.fromEntries(['phone', 'village', 'district', 'state', 'postalCode', 'preferredLanguage', 'farmAreaAcres']
     .map(field => [field, String(fields.get(field) || '').trim()]));
 }

@@ -2,6 +2,7 @@ package com.dharti360.api.farmer.model;
 
 import jakarta.persistence.*;
 import java.time.Instant;
+import java.math.BigDecimal;
 import java.util.UUID;
 
 @Entity
@@ -33,6 +34,9 @@ public class Farmer {
     @Column(length = 10)
     private String preferredLanguage;
 
+    @Column(precision = 12, scale = 2)
+    private BigDecimal farmAreaAcres;
+
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -48,13 +52,14 @@ public class Farmer {
     }
 
     public void updateContact(String phone, String village, String district, String state,
-                              String postalCode, String preferredLanguage) {
+                              String postalCode, String preferredLanguage, BigDecimal farmAreaAcres) {
         this.phone = phone;
         this.village = village;
         this.district = district;
         this.state = state;
         this.postalCode = postalCode;
         this.preferredLanguage = preferredLanguage;
+        this.farmAreaAcres = farmAreaAcres;
         this.updatedAt = Instant.now();
     }
 
@@ -66,10 +71,11 @@ public class Farmer {
     public String getState() { return state; }
     public String getPostalCode() { return postalCode; }
     public String getPreferredLanguage() { return preferredLanguage; }
+    public BigDecimal getFarmAreaAcres() { return farmAreaAcres; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 
     public boolean isComplete() {
-        return phone != null && village != null && district != null && state != null && preferredLanguage != null;
+        return phone != null && village != null && district != null && state != null && preferredLanguage != null && farmAreaAcres != null;
     }
 }

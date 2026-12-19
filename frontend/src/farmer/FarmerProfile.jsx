@@ -56,6 +56,7 @@ export function FarmerProfile() {
     </form> : <>
       <dl>
         <div><dt>Mobile number</dt><dd>{profile.phone}</dd></div>
+        <div><dt>Farm area</dt><dd>{profile.farmAreaAcres} acres</dd></div>
         <div><dt>Village</dt><dd>{profile.village}</dd></div>
         <div><dt>District</dt><dd>{profile.district}</dd></div>
         <div><dt>State</dt><dd>{profile.state}</dd></div>

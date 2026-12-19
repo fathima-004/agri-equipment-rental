@@ -8,6 +8,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.Set;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.UUID;
 
 @Service
@@ -58,7 +60,16 @@ public class FarmerService {
         if (pin != null && !pin.matches("[1-9][0-9]{5}")) throw badRequest("Enter a valid six-digit PIN code.");
         String language = clean(input.preferredLanguage());
         if (language == null || !LANGUAGES.contains(language)) throw badRequest("Choose a preferred language.");
-        farmer.updateContact(phone, village, district, state, pin, language);
+        BigDecimal area = input.farmAreaAcres();
+        if (area == null || area.signum() <= 0 || area.compareTo(new BigDecimal("9999999999.99")) > 0) {
+            throw badRequest("Enter a positive farm area in acres.");
+        }
+        try {
+            area = area.setScale(2, RoundingMode.UNNECESSARY);
+        } catch (ArithmeticException ex) {
+            throw badRequest("Farm area supports up to two decimal places.");
+        }
+        farmer.updateContact(phone, village, district, state, pin, language, area);
     }
 
     private String requiredLocation(String value, String label) {

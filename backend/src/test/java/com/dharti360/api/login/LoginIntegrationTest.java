@@ -10,6 +10,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.web.server.ResponseStatusException;
 import java.net.CookieManager;
+import java.math.BigDecimal;
 import java.net.CookiePolicy;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -26,7 +27,7 @@ class LoginIntegrationTest {
     @LocalServerPort int port;
     @Autowired LoginService login;
     @Autowired FarmerService farmers;
-    private static final FarmerProfileInput FARMER_DETAILS = new FarmerProfileInput("9876543210", "Rampur", "Indore", "Madhya Pradesh", "453001", "hi");
+    private static final FarmerProfileInput FARMER_DETAILS = new FarmerProfileInput("9876543210", "Rampur", "Indore", "Madhya Pradesh", "453001", "hi", new BigDecimal("2.50"));
     @Autowired javax.sql.DataSource dataSource;
     @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
 
@@ -70,24 +71,27 @@ class LoginIntegrationTest {
     }
     @Test
     void farmerRegistrationSavesContactProfileAndInvalidInputRollsBack() {
-        var details = new FarmerProfileInput("+91 9876543210", "Rampur", "Indore", "Madhya Pradesh", "453001", "hi");
+        var details = new FarmerProfileInput("+91 9876543210", "Rampur", "Indore", "Madhya Pradesh", "453001", "hi", new BigDecimal("2.50"));
         var google = new GoogleProfile("farmer-profile", "profile@gmail.com", "Profile User");
         var account = login.register("Profile User", Role.FARMER, google, details);
         var farmer = farmers.get(account.id());
         assertNotNull(farmer.farmerId());
         assertEquals("9876543210", farmer.phone());
         assertEquals("Rampur", farmer.village());
+        assertEquals(new BigDecimal("2.50"), farmer.farmAreaAcres());
         assertTrue(farmer.complete());
 
-        var edited = farmers.update(account.id(), new FarmerProfileInput("9876543211", "Rampur", "Indore", "Madhya Pradesh", null, "en"));
+        var edited = farmers.update(account.id(), new FarmerProfileInput("9876543211", "Rampur", "Indore", "Madhya Pradesh", null, "en", new BigDecimal("3.75")));
         assertEquals(farmer.farmerId(), edited.farmerId());
         assertEquals("en", edited.preferredLanguage());
+        assertEquals(new BigDecimal("3.75"), edited.farmAreaAcres());
         assertEquals("9876543211", farmers.get(account.id()).phone());
 
         var invalid = new GoogleProfile("invalid-farmer", "invalid-farmer@gmail.com", "Invalid Farmer");
         assertThrows(ResponseStatusException.class, () -> login.register("Invalid Farmer", Role.FARMER, invalid,
-                new FarmerProfileInput("123", "Rampur", "Indore", "Madhya Pradesh", null, "hi")));
+                new FarmerProfileInput("123", "Rampur", "Indore", "Madhya Pradesh", null, "hi", new BigDecimal("2.00"))));
         assertTrue(login.resolveGoogle(invalid, true, false).isEmpty());
+        assertThrows(ResponseStatusException.class, () -> farmers.update(account.id(), new FarmerProfileInput("9876543210", "Rampur", "Indore", "Madhya Pradesh", null, "hi", new BigDecimal("-1"))));
     }
     @Test
     void invitedAccountsOnlyLinkToAuthoritativeGoogleIdentity() {
