@@ -6,6 +6,7 @@ import java.time.LocalDate;
 
 /** TEMPORARY: one machine unit booked for one day. The database refuses two bookings of a unit on a day. */
 @Entity
+@EntityListeners(com.dharti360.api.messages.BookingSms.class)
 @Table(name = "temp_bookings", uniqueConstraints = @UniqueConstraint(columnNames = {"machine_id", "booking_day"}))
 public class TempBooking {
     @Id

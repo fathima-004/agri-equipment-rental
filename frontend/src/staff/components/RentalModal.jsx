@@ -11,6 +11,8 @@ export function RentalModal({ rental, onClose, onReturned }) {
   const [videoId, setVideoId] = useState(null);
   const [problem, setProblem] = useState(false);
   const [issue, setIssue] = useState('');
+  const [damage, setDamage] = useState('');
+  const [settled, setSettled] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -21,11 +23,21 @@ export function RentalModal({ rental, onClose, onReturned }) {
   async function confirm() {
     setBusy(true); setError('');
     try {
-      await staffApi.returnUnit(rental.id, { qr, videoId, issue: problem ? issue.trim() : null });
-      onReturned();
+      setSettled(await staffApi.returnUnit(rental.id, { qr, videoId, issue: problem ? issue.trim() : null, damagePaise: problem && damage ? Math.round(Number(damage) * 100) : null }));
     } catch (failure) { setError(failure.message); }
     finally { setBusy(false); }
   }
+
+  if (settled) return <Modal title={`${rental.machineId} returned`} onClose={onReturned} footer={<button type="button" className="button primary" onClick={onReturned}>Done</button>}>
+    <table className="settlement"><tbody>
+      <tr><td>Late</td><td>{settled.lateDays} day{settled.lateDays === 1 ? '' : 's'} · {rupees(settled.latePaise)}</td></tr>
+      <tr><td>Damage</td><td>{rupees(settled.damagePaise)}</td></tr>
+      <tr><td>Deposit held</td><td>{rupees(settled.depositPaise)}</td></tr>
+      <tr className="total"><td>Refund to farmer</td><td>{rupees(settled.refundPaise)}</td></tr>
+      {settled.duePaise > 0 && <tr className="total text-bad"><td>Still due</td><td>{rupees(settled.duePaise)}</td></tr>}
+    </tbody></table>
+    <p className="app-muted small">The farmer gets this by SMS.</p>
+  </Modal>;
 
   return <Modal title={`${rental.machineId} · ${rental.type}`} onClose={onClose} wide footer={returning ? <>
     <button type="button" className="button secondary" onClick={() => setReturning(false)} disabled={busy}>Back</button>
@@ -51,7 +63,7 @@ export function RentalModal({ rental, onClose, onReturned }) {
     </div> : <div className="check-flow">
       <p className="app-muted">Check {rental.machineId} in. Both steps are needed.</p>
       <QrScanner expected={rental.machineId} value={qr} onScan={setQr}/>
-      <InspectionStep machine={rental.machineId} phase="RETURN" since={rental.startedAt} value={videoId} onUploaded={setVideoId}
+      <InspectionStep machine={rental.machineId} sample={rental.photoUrl} phase="RETURN" since={rental.startedAt} value={videoId} onUploaded={setVideoId}
         onDamage={(count, text) => { if (count) { setProblem(true); setIssue(old => old.trim() ? old : text); } }}/>
       <label className="problem-toggle">
         <input type="checkbox" checked={problem} onChange={event => setProblem(event.target.checked)}/>
@@ -59,6 +71,8 @@ export function RentalModal({ rental, onClose, onReturned }) {
       </label>
       {problem && <textarea className="issue-input" maxLength={200} rows={2} value={issue}
         onChange={event => setIssue(event.target.value)} placeholder="e.g. Rear left tyre cut, hydraulic leak" aria-label="Problem found"/>}
+      {problem && <label className="hours-field">Repair cost to take from the deposit (₹)
+        <input type="number" min="0" step="10" value={damage} onChange={event => setDamage(event.target.value)} placeholder="e.g. 250"/></label>}
       {error && <div className="alert" role="alert">{error}</div>}
     </div>}
   </Modal>;

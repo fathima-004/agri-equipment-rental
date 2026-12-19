@@ -15,7 +15,7 @@ const loadMarks = machine => { try { return JSON.parse(localStorage.getItem(mark
  * onDamage(count, text) reports how many changes staff confirmed as damage (0 when none).
  * Same props as the old VideoStep, so it drops into BookingModal and RentalModal.
  */
-export function InspectionStep({ machine, phase, value, onUploaded, onDamage, since }) {
+export function InspectionStep({ machine, phase, value, onUploaded, onDamage, since, sample }) {
   const returning = phase === 'RETURN';
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState('');
@@ -90,9 +90,21 @@ export function InspectionStep({ machine, phase, value, onUploaded, onDamage, si
     </div>
     {returning && referenceNote && <p className="app-muted" role="status">{referenceNote}</p>}
 
-    {open ? <GuidedCapture limits={undefined} onCancel={() => setOpen(false)}
+    {open ? <div className="capture-with-sample">
+      <GuidedCapture limits={undefined} onCancel={() => setOpen(false)}
         reference={returning && reference ? { url: reference.url, image: reference.image } : null}
         onCaptured={shot => store(shot.clip, shot.still, 'guided')}/>
+      <aside className="capture-sample">
+        <strong>{returning && reference ? 'Match the checkout shot' : 'Sample shot'}</strong>
+        {(returning && reference ? reference.url : sample) && <img src={returning && reference ? reference.url : sample} alt="Sample of the shot to take"/>}
+        <ul>
+          <li>Whole machine in frame, side view</li>
+          <li>2–3 steps away, phone level</li>
+          <li>Daylight, no sun straight into the lens</li>
+          <li>Hold still until the border turns green</li>
+        </ul>
+      </aside>
+    </div>
       : <div className="lab-actions">
         <button type="button" className="button primary" disabled={!!busy || (returning && !reference && referenceNote.startsWith('Loading'))}
           onClick={() => setOpen(true)}>{value ? 'Retake guided shot' : 'Start guided shot'}</button>
@@ -106,7 +118,7 @@ export function InspectionStep({ machine, phase, value, onUploaded, onDamage, si
     {!returning && still && !open && <img className="inspection-thumb" src={still} alt="Checkout shot"/>}
 
     {returning && value && !busy && !open && (still && reference
-      ? <CompareView checkoutUrl={reference.url} returnUrl={still} ignore={marks}
+      ? <CompareView auto checkoutUrl={reference.url} returnUrl={still} ignore={marks}
           onIgnore={box => setMarks(list => [...list, box])} onRetake={() => setOpen(true)} onDecided={decided}/>
       : <p className="check-ok" role="status">Video saved.{reference ? ' Could not read a frame from it, so no compare.' : ''}</p>)}
   </div>;

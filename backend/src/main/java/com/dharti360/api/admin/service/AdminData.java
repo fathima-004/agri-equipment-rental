@@ -50,6 +50,7 @@ public class AdminData {
         TABLES.put("call_complaints", new String[]{"Complaints", "Support", ""});
         TABLES.put("call_callbacks", new String[]{"Call-backs", "Support", ""});
         TABLES.put("video_inspections", new String[]{"Inspection videos", "Support", "stored_file"});
+        TABLES.put("sms_outbox", new String[]{"SMS sent", "Support", ""});
         TABLES.put("admin_actions", new String[]{"Admin log", "Admin", ""});
     }
 

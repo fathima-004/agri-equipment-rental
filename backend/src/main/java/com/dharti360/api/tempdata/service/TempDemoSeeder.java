@@ -34,7 +34,7 @@ public class TempDemoSeeder {
     @EventListener(ApplicationReadyEvent.class)
     public void seed() {
         if (!enabled || machines.count() > 0) return;
-        String[][] fleet = {{"T", "Tractor", "8"}, {"SD", "Seed drill", "5"}, {"H", "Harvester", "2"}, {"SR", "Straw reaper", "2"}};
+        String[][] fleet = {{"T", "Tractor", "8"}, {"SD", "Seed drill", "5"}, {"H", "Harvester", "2"}, {"SR", "Straw reaper", "2"}, {"BS", "Battery sprayer", "4"}, {"WP", "Water pump", "2"}};
         for (String[] f : fleet) {
             for (int i = 1; i <= Integer.parseInt(f[2]); i++) machines.save(new TempMachine(f[0] + i, f[1]));
         }

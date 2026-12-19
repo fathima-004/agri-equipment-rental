@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" role="img" aria-label="Battery sprayer">
+  <ellipse cx="160" cy="180" rx="110" ry="8" fill="#2f3b2a" opacity=".15"/>
+  <rect x="112" y="40" width="80" height="128" rx="18" fill="#1d7a3e"/>
+  <rect x="124" y="28" width="56" height="18" rx="6" fill="#145a2d"/>
+  <rect x="126" y="120" width="52" height="30" rx="4" fill="#2c2a2e"/>
+  <rect x="134" y="128" width="20" height="14" rx="2" fill="#e2b93b"/>
+  <path d="M192 140 C230 140 236 100 250 70" fill="none" stroke="#2c2a2e" stroke-width="6" stroke-linecap="round"/>
+  <path d="M250 70 L282 44" stroke="#8a8a8a" stroke-width="7" stroke-linecap="round"/>
+  <path d="M286 40 l14 -6 M288 44 l14 2 M286 48 l12 8" stroke="#7ab8e0" stroke-width="3" stroke-linecap="round"/>
+</svg>

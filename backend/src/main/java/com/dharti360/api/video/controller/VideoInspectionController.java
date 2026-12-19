@@ -62,4 +62,10 @@ public class VideoInspectionController {
     private VideoInspection find(UUID id) {
         return inspections.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<Map<String, String>> error(ResponseStatusException error) {
+        return ResponseEntity.status(error.getStatusCode())
+                .body(Map.of("message", error.getReason() == null ? "Request failed." : error.getReason()));
+    }
 }

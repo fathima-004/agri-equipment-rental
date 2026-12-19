@@ -35,5 +35,8 @@ public final class StaffViews {
     public record Handover(String qr, UUID videoId, Integer hours) {}
 
     /** QR text, the return clip id, and an optional problem found during the check (opens a maintenance task). */
-    public record Return(String qr, UUID videoId, String issue) {}
+    /** damagePaise: repair cost staff confirmed at the counter, taken from the deposit. */
+    public record Return(String qr, UUID videoId, String issue, Long damagePaise) {
+        public Return(String qr, UUID videoId, String issue) { this(qr, videoId, issue, null); }
+    }
 }

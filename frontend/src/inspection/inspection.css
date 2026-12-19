@@ -48,3 +48,11 @@
 .inspection-step .guided-capture { margin-top:.2rem; }
 .inspection-step .capture-frame { max-height:60vh; }
 .inspection-thumb { width:100%; max-width:360px; border-radius:10px; }
+.capture-with-sample { display:grid; gap:.8rem; grid-template-columns:minmax(0, 3fr) minmax(160px, 1fr); align-items:start; }
+@media (max-width:640px) { .capture-with-sample { grid-template-columns:1fr; } }
+.capture-sample { background:white; border:1px solid var(--line); border-radius:10px; padding:.7rem; font-size:.85rem; display:grid; gap:.5rem; }
+.capture-sample img { width:100%; border-radius:8px; background:#eef4ee; }
+.capture-sample ul { margin:0; padding-left:1.1rem; color:var(--muted); display:grid; gap:.2rem; }
+.ai-verdict { padding:.6rem .8rem; border-radius:8px; font-weight:700; font-size:.92rem; }
+.ai-verdict.good { background:#e8f6ee; color:#1d6b35; }
+.ai-verdict.bad { background:#fff0f0; color:#9b3535; }

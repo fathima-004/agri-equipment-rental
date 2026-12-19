@@ -38,6 +38,7 @@ public class StaffService {
     private final PaymentService payments;
     private final RentalLedger ledger;
     private final BookingDesk desk;
+    @org.springframework.beans.factory.annotation.Autowired private ReturnSettlement settlement;
 
     public StaffService(EquipmentTypeRepository types, ActiveEquipmentRepository active, RentalOrderRepository orders,
                         MaintenanceRepository maintenance, TempMachineRepository machines, TempBookingRepository bookings,
@@ -160,7 +161,7 @@ public class StaffService {
 
     /** The unit comes back: QR must match. It leaves active_equipment for the item history. */
     @Transactional
-    public void returnUnit(Long activeId, Return request) {
+    public ReturnSettlement.Settlement returnUnit(Long activeId, Return request) {
         ActiveEquipment a = active.findById(activeId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Rental not found."));
         if (!ActiveEquipment.OUT.equals(a.getStatus())) throw conflict("This unit is not out.");
@@ -168,8 +169,9 @@ public class StaffService {
         requireVideo(request.videoId());
         String issue = request.issue() == null ? "" : request.issue().strip();
         if (issue.length() > 200) throw bad("Issue must be 200 characters or fewer.");
-        ledger.close(activeId, request.videoId(), issue.isEmpty() ? null : issue);
+        var closed = ledger.close(activeId, request.videoId(), issue.isEmpty() ? null : issue);
         if (!issue.isEmpty()) maintenance.save(new MaintenanceTask(a.getMachineId(), issue, "HIGH", "RETURN_CHECK", Instant.now()));
+        return settlement.settle(closed.getId(), a, request.damagePaise());
     }
 
     @Transactional(readOnly = true)

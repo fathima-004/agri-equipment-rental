@@ -46,8 +46,7 @@ public class StaffController {
 
     /** id is the active-equipment id from /home. */
     @PostMapping("/rentals/{id}/return")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void returnUnit(@PathVariable Long id, @RequestBody Return request) { staff.returnUnit(id, request); }
+    public com.dharti360.api.staff.service.ReturnSettlement.Settlement returnUnit(@PathVariable Long id, @RequestBody Return request) { return staff.returnUnit(id, request); }
 
     @GetMapping("/maintenance")
     public List<MaintenanceRow> maintenance() { return staff.maintenance(); }

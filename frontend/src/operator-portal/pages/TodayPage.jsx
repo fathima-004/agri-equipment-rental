@@ -3,6 +3,7 @@ import { operatorApi, clock, CONDITION } from '../api';
 import { useLoad } from '../../shared/useLoad';
 import { dayLabel, rupees } from '../../shared/format';
 import { Empty, ErrorNote, Loading } from '../../shared/Status';
+import { JobRecord } from '../JobRecord';
 
 const STATUS = { SCHEDULED: ['Not started', 'muted'], STARTED: ['Working', 'warn'], DONE: ['Done', 'good'] };
 
@@ -61,9 +62,8 @@ function JobCard({ job, onChange, navigate }) {
       <ErrorNote error={error}/>
       <div className="check-actions">
         <button type="button" className="button secondary" onClick={() => navigate(`/operator/report?machine=${job.machineId}`)}>Report a problem</button>
-        {job.canStart && <button type="button" className="button primary" disabled={busy} onClick={() => act(operatorApi.start)}>{busy ? 'Starting…' : 'Start job'}</button>}
-        {job.canFinish && <button type="button" className="button primary" disabled={busy} onClick={() => act(operatorApi.finish)}>{busy ? 'Saving…' : 'Finish job'}</button>}
       </div>
+      <JobRecord job={job} onChange={onChange}/>
     </footer>
   </article>;
 }

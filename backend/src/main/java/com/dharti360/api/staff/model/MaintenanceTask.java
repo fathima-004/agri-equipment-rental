@@ -5,6 +5,7 @@ import java.time.Instant;
 
 /** A machine that must be fixed or serviced. While OPEN the unit cannot be rented. */
 @Entity
+@EntityListeners(com.dharti360.api.messages.BreakdownSms.class)
 @Table(name = "staff_maintenance")
 public class MaintenanceTask {
     @Id

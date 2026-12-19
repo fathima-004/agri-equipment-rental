@@ -28,7 +28,7 @@ function draw(canvas, image, boxes, decisions) {
  * When alignment fails, or to add something the boxes missed, staff drag on the checkout shot to mark by hand.
  * onDecided({changeScore, boxes:[...with decision]}) reports the current state.
  */
-export function CompareView({ checkoutUrl, returnUrl, ignore = [], options, onIgnore, onRetake, onDecided }) {
+export function CompareView({ checkoutUrl, returnUrl, ignore = [], options, onIgnore, onRetake, onDecided, auto = false }) {
   const left = useRef(null), right = useRef(null);
   const [images, setImages] = useState(null);
   const [result, setResult] = useState(null);
@@ -47,6 +47,8 @@ export function CompareView({ checkoutUrl, returnUrl, ignore = [], options, onIg
       if (gone) return;
       setImages({ checkout, warped: r.ok ? r.warped : returned });
       setResult(r); setBusy(false);
+      // auto: the app decides first. Every change it finds is taken as damage until staff mark it as an old mark.
+      if (auto && r.ok) setDecisions(Object.fromEntries(r.boxes.map((_, i) => [i, 'confirmed'])));
     })().catch(error => { if (!gone) { setResult({ ok: false, reason: error.message }); setBusy(false); } });
     return () => { gone = true; };
   }, [checkoutUrl, returnUrl, JSON.stringify(ignore), JSON.stringify(options)]);
@@ -83,7 +85,12 @@ export function CompareView({ checkoutUrl, returnUrl, ignore = [], options, onIg
   };
 
   const suspected = result?.ok ? result.boxes.length : 0;
+  const verdict = !busy && result?.ok && auto && <div className={'ai-verdict ' + (suspected ? 'bad' : 'good')} role="status">
+    {suspected ? `AI verdict: new damage in ${suspected} area${suspected > 1 ? 's' : ''}. Marked as damage; change any that is an old mark.`
+      : 'AI verdict: passed. No new damage against the checkout shot.'}
+  </div>;
   return <div className="compare-view">
+    {verdict}
     <div className="compare-summary" role="status">
       {busy ? 'Lining up the shots…'
         : !result.ok ? <span className="text-bad">{result.reason ?? result.error}</span>

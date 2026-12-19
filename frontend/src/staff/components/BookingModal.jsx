@@ -49,7 +49,7 @@ export function BookingModal({ booking, onClose, onHandedOver, onPaid }) {
       : <div className="check-flow">
         <p className="app-muted">Farmer is here to collect. Check the machine out.</p>
         <QrScanner expected={booking.machineId} value={qr} onScan={setQr}/>
-        <InspectionStep machine={booking.machineId} phase="CHECKOUT" value={videoId} onUploaded={setVideoId}/>
+        <InspectionStep machine={booking.machineId} sample={booking.photoUrl} phase="CHECKOUT" value={videoId} onUploaded={setVideoId}/>
         <label className="hours-field">Rental length
           <select value={hours} onChange={event => setHours(event.target.value)}>
             {[2, 4, 6, 8, 10, 12, 24, 48].map(h => <option key={h} value={h}>{h} hours</option>)}
