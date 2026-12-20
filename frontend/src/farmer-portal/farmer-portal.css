@@ -1,10 +1,10 @@
 .farmer-app .rental-card.static { cursor:default; }
 .farmer-app .rental-card.upcoming { border-left-color:var(--plum); }
 .day-picker { display:grid; grid-template-columns:repeat(auto-fill,minmax(92px,1fr)); gap:.45rem; }
-.day-chip { display:grid; gap:.1rem; padding:.5rem .6rem; text-align:left; border:1px solid #9fd3d5; border-radius:8px; background:#f1fafa; font-size:.78rem; color:var(--teal); }
-.day-chip strong { font-size:.85rem; color:#302932; }
+.day-chip { display:grid; gap:.1rem; padding:.5rem .6rem; text-align:left; border:1px solid #a9d8c2; border-radius:8px; background:#eef7f1; font-size:.78rem; color:var(--teal); }
+.day-chip strong { font-size:.85rem; color:#1f2a22; }
 .day-chip.selected { outline:2px solid var(--plum); outline-offset:1px; background:white; }
-.day-chip.full { border-color:var(--line); background:#f4f2f4; color:var(--muted); }
+.day-chip.full { border-color:var(--line); background:#f2f4ee; color:var(--muted); }
 .day-chip:disabled { cursor:not-allowed; opacity:.7; }
 .hold-note { margin:.75rem 0 0; font-size:.88rem; }
 .help-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:1.5rem; align-items:start; }
@@ -15,15 +15,15 @@
 .help-form .button { justify-self:start; }
 .farmer-app .workspace-account { margin-top:0; }
 @media (max-width:760px) { .help-grid { grid-template-columns:1fr; } }
-.pay-amount { font-size:1.2rem; font-weight:750; color:#302932; margin:.25rem 0; }
+.pay-amount { font-size:1.2rem; font-weight:750; color:#1f2a22; margin:.25rem 0; }
 .farmer-app button.rental-card.pending { border-left-color:#c98a00; }
 .checkout { display:grid; justify-items:center; padding-top:1rem; }
 .checkout-card { width:min(520px,100%); display:grid; gap:.6rem; padding:1.5rem; background:white; border:1px solid var(--line); border-radius:14px; text-align:center; }
 .checkout-card p { margin:0; }
-.checkout-amount { font-size:2.2rem; font-weight:800; letter-spacing:-.02em; color:#302932; }
+.checkout-amount { font-size:2.2rem; font-weight:800; letter-spacing:-.02em; color:#1f2a22; }
 .hold-timer { font-weight:650; color:var(--teal); }
 .hold-timer.urgent { color:#b3261e; }
-.sandbox-box { display:grid; gap:.5rem; justify-items:center; padding:1rem; border:1px dashed #c9b7c4; border-radius:10px; background:#fbf8fa; }
+.sandbox-box { display:grid; gap:.5rem; justify-items:center; padding:1rem; border:1px dashed #c9b7c4; border-radius:10px; background:#f8faf5; }
 .checkout-done { display:flex; gap:.75rem; align-items:flex-start; text-align:left; padding:1rem; border-radius:10px; background:#e3f4e8; }
 .checkout-done p { margin:.2rem 0 0; }
 .checkout-links { justify-content:center; }

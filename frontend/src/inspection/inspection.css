@@ -4,7 +4,7 @@
 .inspection-lab header p { margin:0; }
 .lab-shots { display:grid; gap:1rem; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); }
 .lab-card { background:white; border:1px solid var(--line); border-radius:10px; padding:1rem; }
-.lab-shot, .lab-empty { width:100%; aspect-ratio:4/3; object-fit:contain; background:#1d1a1e; border-radius:8px; display:grid; place-items:center; color:#bbb; font-size:.9rem; }
+.lab-shot, .lab-empty { width:100%; aspect-ratio:4/3; object-fit:contain; background:#17211a; border-radius:8px; display:grid; place-items:center; color:#bbb; font-size:.9rem; }
 .lab-meta { font-size:.8rem; margin:.4rem 0 0; }
 .lab-meta a { text-decoration:underline; }
 .lab-actions { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.7rem; }
@@ -13,7 +13,7 @@
 .lab-toggle { display:flex; gap:.5rem; align-items:center; margin:.8rem 0; font-size:.9rem; }
 .lab-grid { display:grid; gap:.6rem; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); margin-bottom:.8rem; }
 .lab-grid label { display:grid; gap:.2rem; font-size:.8rem; color:var(--muted); }
-.lab-grid input { padding:.4rem; border:1px solid #d6cfd7; border-radius:6px; }
+.lab-grid input { padding:.4rem; border:1px solid #d0d8c9; border-radius:6px; }
 .lab-tuning .button { margin-right:.5rem; }
 .button.small { padding:.4rem .7rem; font-size:.8rem; }
 
@@ -30,7 +30,7 @@
 .capture-frame.good .capture-hint { background:rgba(18,183,106,.9); }
 .capture-controls { display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; }
 .capture-ghost-control { display:flex; gap:.4rem; align-items:center; font-size:.85rem; color:var(--muted); }
-.capture-debug { margin:0; font-size:.75rem; background:#1d1a1e; color:#cfe; padding:.5rem; border-radius:6px; white-space:pre-wrap; }
+.capture-debug { margin:0; font-size:.75rem; background:#17211a; color:#cfe; padding:.5rem; border-radius:6px; white-space:pre-wrap; }
 .capture-error { padding:1rem; border:1px solid #e8b5b5; border-radius:8px; background:#fff0f0; color:#9b3535; }
 
 .compare-view { display:grid; gap:.8rem; }
@@ -38,7 +38,7 @@
 .compare-pair { display:grid; gap:.8rem; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); }
 .compare-pair figure { margin:0; }
 .compare-pair figcaption { font-size:.8rem; color:var(--muted); margin-bottom:.3rem; }
-.compare-canvas { width:100%; height:auto; border-radius:8px; background:#1d1a1e; touch-action:none; display:block; }
+.compare-canvas { width:100%; height:auto; border-radius:8px; background:#17211a; touch-action:none; display:block; }
 .compare-boxes { margin:0; padding-left:1.4rem; display:grid; gap:.5rem; }
 .compare-boxes li { padding:.2rem 0; }
 .compare-boxes li.old { opacity:.5; }

@@ -13,7 +13,7 @@
 .job-specs dt { min-width:96px; color:var(--muted); }
 .job-specs dd { margin:0; }
 .job-foot { display:flex; flex-wrap:wrap; gap:.75rem; align-items:center; justify-content:space-between; border-top:1px solid var(--line); padding-top:.8rem; }
-.job-pay { font-weight:750; color:#302932; }
+.job-pay { font-weight:750; color:#1f2a22; }
 .section-title.spaced { margin-top:1.75rem; }
 .op-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:1.5rem; align-items:start; }
 .op-grid h2 { font-size:1.05rem; margin:0 0 .75rem; }
@@ -28,11 +28,11 @@
 .stat-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:.75rem; margin-bottom:1.25rem; }
 .stat { display:grid; gap:.25rem; padding:.9rem 1rem; background:white; border:1px solid var(--line); border-radius:12px; }
 .stat span { font-size:.82rem; color:var(--muted); }
-.stat strong { font-size:1.4rem; font-variant-numeric:tabular-nums; color:#302932; }
+.stat strong { font-size:1.4rem; font-variant-numeric:tabular-nums; color:#1f2a22; }
 @media (max-width: 760px) { .op-grid { grid-template-columns:1fr; } }
 .job-record { display:grid; gap:.6rem; width:100%; margin-top:.6rem; padding-top:.6rem; border-top:1px solid var(--line); }
 .job-record label { display:grid; gap:.25rem; font-size:.85rem; color:var(--muted); }
-.job-record input[type=number], .job-record input[type=text] { padding:.55rem; border:1px solid #d6cfd7; border-radius:8px; font-size:1rem; }
+.job-record input[type=number], .job-record input[type=text] { padding:.55rem; border:1px solid #d0d8c9; border-radius:8px; font-size:1rem; }
 .job-record-grid { display:grid; gap:.6rem; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); align-items:end; }
 .job-record h3 { margin:0; font-size:1rem; }
 .job-bill { width:100%; border-collapse:collapse; font-size:.9rem; }

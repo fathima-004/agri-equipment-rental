@@ -1,15 +1,15 @@
 :root {
   font-family: Inter, "Segoe UI", system-ui, sans-serif;
-  color: #302932;
-  background: #f7f6f7;
+  color: #1f2a22;
+  background: #f5f6f0;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-  --plum: #714b67;
-  --plum-dark: #513449;
-  --teal: #017e84;
-  --muted: #77717a;
-  --line: #e5e0e6;
+  --plum: #1f5d3a;
+  --plum-dark: #143f27;
+  --teal: #0e7a63;
+  --muted: #5f6b5a;
+  --line: #e2e6da;
 }
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; }
@@ -18,4 +18,4 @@ button, a { -webkit-tap-highlight-color: transparent; }
 button { cursor: pointer; }
 button:disabled { cursor: wait; opacity: .65; }
 a { color: inherit; text-decoration: none; }
-button:focus-visible, a:focus-visible { outline: 3px solid #017e84; outline-offset: 3px; }
+button:focus-visible, a:focus-visible { outline: 3px solid #0e7a63; outline-offset: 3px; }

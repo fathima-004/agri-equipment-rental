@@ -6,7 +6,7 @@ export function UnitQr({ unit }) {
   const [src, setSrc] = useState('');
   useEffect(() => {
     let active = true;
-    QRCode.toDataURL('DHARTI:' + unit, { margin: 1, width: 180, color: { dark: '#302932' } })
+    QRCode.toDataURL('DHARTI:' + unit, { margin: 1, width: 180, color: { dark: '#1f2a22' } })
       .then(url => { if (active) setSrc(url); });
     return () => { active = false; };
   }, [unit]);

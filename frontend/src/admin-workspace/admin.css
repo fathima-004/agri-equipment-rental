@@ -11,16 +11,16 @@
 .admin-data { display:grid; grid-template-columns:220px minmax(0,1fr); gap:1.25rem; align-items:start; }
 .admin-tables { position:sticky; top:1rem; display:grid; gap:.6rem; padding:.75rem; background:white; border:1px solid var(--line); border-radius:12px; }
 .admin-tables h3 { margin:.2rem 0; font-size:.72rem; text-transform:uppercase; letter-spacing:.06em; }
-.admin-tables button { display:block; width:100%; text-align:left; border:0; background:none; padding:.3rem .45rem; border-radius:6px; font-size:.86rem; color:#302932; }
-.admin-tables button[aria-current="true"] { background:#f3ecf1; color:var(--plum); font-weight:700; }
+.admin-tables button { display:block; width:100%; text-align:left; border:0; background:none; padding:.3rem .45rem; border-radius:6px; font-size:.86rem; color:#1f2a22; }
+.admin-tables button[aria-current="true"] { background:#ebf2e8; color:var(--plum); font-weight:700; }
 .admin-data-main h2 { margin-top:0; }
 .admin-bars { display:flex; align-items:flex-end; gap:3px; height:150px; padding:.75rem; background:white; border:1px solid var(--line); border-radius:12px; overflow-x:auto; }
 .admin-bar { flex:1 0 18px; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; height:100%; gap:.2rem; }
 .admin-bar span { width:100%; background:var(--teal); border-radius:3px 3px 0 0; }
 .admin-bar small { font-size:.62rem; color:var(--muted); }
-.admin-meter { display:inline-block; width:60px; height:6px; background:#ece8ed; border-radius:3px; vertical-align:middle; overflow:hidden; }
+.admin-meter { display:inline-block; width:60px; height:6px; background:#e8ece2; border-radius:3px; vertical-align:middle; overflow:hidden; }
 .admin-meter span { display:block; height:100%; background:var(--teal); }
-.admin-insight { margin-top:1rem; padding:1rem 1.25rem; background:#fbf8fa; border:1px solid #e4d6df; border-radius:12px; }
+.admin-insight { margin-top:1rem; padding:1rem 1.25rem; background:#f8faf5; border:1px solid #e4d6df; border-radius:12px; }
 .admin-insight header { display:flex; justify-content:space-between; align-items:center; }
 .admin-insight h2 { margin:0; }
 .admin-two { display:grid; grid-template-columns:repeat(auto-fit,minmax(420px,1fr)); gap:0 1.25rem; }

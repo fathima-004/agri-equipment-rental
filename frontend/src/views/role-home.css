@@ -1,7 +1,7 @@
-.role-home { min-height:100vh; background:#f7f6f7; }
+.role-home { min-height:100vh; background:#f5f6f0; }
 .workspace-top { min-height:68px; display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:1rem clamp(1.25rem,5vw,4rem); background:var(--plum); color:white; }
 .workspace-brand { font-size:1.45rem; font-weight:700; letter-spacing:-.06em; }
-.workspace-brand span { color:#b7e1d7; }
+.workspace-brand span { color:#f2c94c; }
 .workspace-signout { padding:.55rem 1rem; border:1px solid #ffffff80; border-radius:7px; background:transparent; color:white; }
 .workspace-signout:hover { background:#ffffff20; }
 .workspace-content { max-width:960px; margin:0 auto; padding:clamp(2rem,6vw,5rem) 1.25rem; }
@@ -13,5 +13,5 @@
 .workspace-account dl { margin:0; }
 .workspace-account dl div { display:grid; grid-template-columns:minmax(110px,1fr) minmax(0,2fr); gap:1rem; padding:.6rem 0; border-top:1px solid var(--line); }
 .workspace-account dt { color:var(--muted); font-size:.84rem; }
-.workspace-account dd { margin:0; color:#302932; font-weight:600; font-size:.88rem; overflow-wrap:anywhere; }
+.workspace-account dd { margin:0; color:#1f2a22; font-weight:600; font-size:.88rem; overflow-wrap:anywhere; }
 .workspace-note { font-size:.85rem; }
