@@ -40,7 +40,8 @@ public class BookingSms {
         };
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override public void afterCommit() { send.run(); }
+                // In the background: a phone caller must not wait for the operator roster and the SMS (Exotel allows 5 s).
+                @Override public void afterCommit() { java.util.concurrent.CompletableFuture.runAsync(send); }
             });
         } else send.run();
     }

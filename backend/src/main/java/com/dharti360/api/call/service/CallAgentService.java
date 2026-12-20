@@ -96,7 +96,7 @@ public class CallAgentService {
         log.info("Call {} [{}]: {}", Integer.toHexString(s.hashCode()), step, prompt);
         // Exotel gives the Passthru 5 s and the Gather URL another 5 s: wait at most 3.8 s in each,
         // so a new clip has about 7.6 s to be made and neither request times out (a slow Passthru goes to staff).
-        speech.speakWithin(s.lang, prompt, 3800);
+        speech.speakWithin(s.lang, prompt, 1500);   // start the clip; the question (Gather) waits for the rest
     }
 
     /** Wrong key: say the same thing again, twice at most, then end politely. */
@@ -164,8 +164,24 @@ public class CallAgentService {
         }
     }
 
+    /** One lock per call: while a key press is being handled, the next question waits for it (Exotel may run the Passthru async). */
+    private final Map<String, java.util.concurrent.locks.ReentrantLock> busy = new ConcurrentHashMap<>();
+
+    /** Per call: when a question was last given out and when a key press last came in. */
+    private final Map<String, long[]> seen = new ConcurrentHashMap<>();
+    private final ThreadLocal<Long> gatherDeadline = new ThreadLocal<>();
+
+    private java.util.concurrent.locks.ReentrantLock lock(String sid) { return busy.computeIfAbsent(sid, k -> new java.util.concurrent.locks.ReentrantLock()); }
+
     /** Passthru P1: act on the key(s) pressed. Returns true when the call must go to the staff Connect box (302). */
     public boolean step(String sid, String phone, String digits) {
+        var l = lock(sid);
+        l.lock();
+        seen.computeIfAbsent(sid, k -> new long[2])[1] = System.nanoTime();
+        try { return stepNow(sid, phone, digits); } finally { l.unlock(); }
+    }
+
+    private boolean stepNow(String sid, String phone, String digits) {
         CallState s = state(sid);
         try {
             switch (s.step) {
@@ -297,6 +313,17 @@ public class CallAgentService {
 
     /** Gather G: what to say now and how many keys to wait for (Exotel programmable gather JSON). */
     public Map<String, Object> gather(String sid, String audioBase) {
+        // A key press still being handled (slow step: availability check, booking, new voice clip): wait for it, so the
+        // caller hears the next question and not the same one again. Exotel allows 5 s; give up waiting after 4.5 s.
+        gatherDeadline.set(System.currentTimeMillis() + 4500);   // Exotel allows 5 s for this request
+        var l = lock(sid);
+        long[] t = seen.computeIfAbsent(sid, k -> new long[2]);
+        try {
+            // The key press for the last question may not have arrived yet: give it up to 1.5 s.
+            for (int i = 0; i < 15 && t[0] != 0 && t[1] < t[0] && !l.isLocked(); i++) Thread.sleep(100);
+            if (l.tryLock(3500, java.util.concurrent.TimeUnit.MILLISECONDS)) l.unlock();
+        } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        t[0] = System.nanoTime();
         CallState s = state(sid);
         Map<String, Object> body = new LinkedHashMap<>();
         String lang = s.step == Step.LANG ? "hi" : s.lang;
@@ -322,7 +349,9 @@ public class CallAgentService {
             return Map.of("text", CallPrompts.WELCOME.equals(text)
                     ? "Welcome to Dharti Agri Rentals. For Hindi, press 1. For English, press 2." : text);
         }
-        return speech.speakWithin(lang, text, 3800)
+        Long deadline = gatherDeadline.get();
+        long wait = deadline == null ? 3800 : Math.max(0, deadline - System.currentTimeMillis());
+        return speech.speakWithin(lang, text, wait)
                 .<Map<String, Object>>map(clip -> Map.of("audio_url", audioBase + "/" + clip))
                 .orElseGet(() -> Map.of("text", text));
     }
