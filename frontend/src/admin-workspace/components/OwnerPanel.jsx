@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { DataTable } from './DataTable';
 import { rupees } from '../../shared/format';
 import { CropMonth } from '../../shared/FieldTools';
+import { MonthChart, TypeChart } from './Charts';
 
 const monthName = m => new Date(m + '-01').toLocaleString('en-IN', { month: 'short', year: 'numeric' });
 
@@ -50,6 +51,7 @@ export function OwnerPanel({ range }) {
       {' '}<button type="button" className="text-button" onClick={share}>Copy summary to share</button></p>
     <DataTable columns={['machine_id', 'type', 'income_paise', 'diesel_litres', 'diesel_cost_paise', 'maintenance_paise', 'operator_pay_paise', 'net_paise', 'busy_days', 'busy_percent', 'engine_hours']} rows={data.machines}/>
     <h2>Profit and loss by month</h2>
+    <div className="admin-two charts"><MonthChart months={data.months}/><TypeChart machines={data.machines}/></div>
     <table className="data-table"><thead><tr><th>Month</th><th>Income</th><th>Diesel</th><th>Repairs</th><th>Operator wages</th><th>Profit / loss</th></tr></thead>
       <tbody>{data.months.length === 0 ? <tr><td colSpan={6} className="app-muted">Nothing in this period.</td></tr> : data.months.map(m => <tr key={m.month}>
         <td><strong>{monthName(m.month)}</strong></td><td>{rupees(m.income_paise)}</td><td>{rupees(m.diesel_paise)}</td><td>{rupees(m.repairs_paise)}</td>

@@ -194,9 +194,19 @@ export default function LoginPage() {
             <div className="form-footer"><button type="button" className="text-button" onClick={signOut}>Use another account</button></div>
           </>        ) : (
           <>
-            <h1>{admin ? 'Admin sign in' : 'Welcome back'}</h1>
-            <p className="intro">{admin ? 'Use your authorized Google account.' : 'Sign in securely with your Google account.'}</p>
-            <GoogleButton onClick={() => beginGoogle()}/>
+            <h1>{admin ? 'Owner / admin sign in' : 'Sign in to Dharti360'}</h1>
+            <p className="intro">{admin ? 'Use the Google account the owner set up as admin.' : 'Pick who you are. Everyone signs in with Google.'}</p>
+            {admin ? <GoogleButton onClick={() => beginGoogle()}/> : <div className="signin-grid">
+              <button type="button" className="signin-tile" onClick={() => beginGoogle()}>
+                <span className="signin-emoji" aria-hidden="true">🌾</span><strong>Farmer, sarpanch or operator</strong>
+                <small>Already signed up? Sign in here.</small></button>
+              <button type="button" className="signin-tile staff" onClick={() => beginGoogle()}>
+                <span className="signin-emoji" aria-hidden="true">🏢</span><strong>Office staff</strong>
+                <small>Sign in only. The admin adds you; use the Gmail they added.</small></button>
+              <a className="signin-tile admin" href="/admin/login">
+                <span className="signin-emoji" aria-hidden="true">📊</span><strong>Owner / admin</strong>
+                <small>Reports, prices, people.</small></a>
+            </div>}
             {!googleEnabled && <p className="config-note">Google sign-in is awaiting configuration.</p>}
             {!admin && <div className="signup-section">
               <div className="section-heading"><strong>New to Dharti360?</strong><span>Sign up as</span></div>

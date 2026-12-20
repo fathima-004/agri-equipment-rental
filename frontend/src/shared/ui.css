@@ -196,3 +196,24 @@ button.row-card:hover { border-color:#cfc6d0; box-shadow:0 2px 10px #302a3212; }
 .bill-form label { display: flex; flex-direction: column; gap: 4px; }
 .bill-form input[type=number] { max-width: 200px; }
 .drivers-line { display: flex; gap: 6px 14px; flex-wrap: wrap; margin: -4px 0 12px; font-size: .92rem; }
+.chart { margin: 6px 0 14px; background: #fff; border: 1px solid #e3e3e3; border-radius: 12px; padding: 12px 14px; }
+.chart figcaption { font-weight: 600; margin-bottom: 8px; }
+.chart-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: .85rem; color: #444; margin-bottom: 6px; }
+.chart-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.chart-wrap { position: relative; }
+.chart svg { width: 100%; height: auto; display: block; }
+.chart .grid { stroke: #ececec; stroke-width: 1; }
+.chart .tick { font-size: 11px; fill: #666; }
+.chart-tip { position: absolute; top: 0; transform: translateX(-50%); background: #191919; color: #fff; border-radius: 8px; padding: 6px 10px;
+  font-size: .8rem; display: flex; flex-direction: column; pointer-events: none; white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,.2); }
+.hbars { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.hbars li { display: grid; grid-template-columns: 110px 1fr 70px; gap: 8px; align-items: center; font-size: .88rem; }
+.hbar-track { background: #f2f2f2; border-radius: 4px; height: 14px; overflow: hidden; }
+.hbar { display: block; height: 100%; background: #257de0; border-radius: 0 4px 4px 0; transition: width .6s ease; }
+.hbar.neg { background: #ec4647; }
+.hbar-value { text-align: right; color: #191919; font-variant-numeric: tabular-nums; }
+.stat { transition: transform .15s ease, box-shadow .15s ease; }
+.stat:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,.07); }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.stat, .chart, .crop-month > div, .rain-gauge, .insights { animation: rise .35s ease both; }
+.rain-bar span { transition: width .8s ease; }
