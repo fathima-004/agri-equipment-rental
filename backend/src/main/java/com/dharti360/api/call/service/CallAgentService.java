@@ -96,7 +96,7 @@ public class CallAgentService {
         log.info("Call {} [{}]: {}", Integer.toHexString(s.hashCode()), step, prompt);
         // Exotel gives the Passthru 5 s and the Gather URL another 5 s: wait at most 3.8 s in each,
         // so a new clip has about 7.6 s to be made and neither request times out (a slow Passthru goes to staff).
-        speech.speakWithin(s.lang, prompt, 1500);   // start the clip; the question (Gather) waits for the rest
+        speech.speakWithin(s.lang, prompt, 200);   // start the clip; the question (Gather) waits for the rest
     }
 
     /** Wrong key: say the same thing again, twice at most, then end politely. */
@@ -315,13 +315,13 @@ public class CallAgentService {
     public Map<String, Object> gather(String sid, String audioBase) {
         // A key press still being handled (slow step: availability check, booking, new voice clip): wait for it, so the
         // caller hears the next question and not the same one again. Exotel allows 5 s; give up waiting after 4.5 s.
-        gatherDeadline.set(System.currentTimeMillis() + 4500);   // Exotel allows 5 s for this request
+        gatherDeadline.set(System.currentTimeMillis() + 2500);   // Exotel allows 5 s, network included
         var l = lock(sid);
         long[] t = seen.computeIfAbsent(sid, k -> new long[2]);
         try {
             // The key press for the last question may not have arrived yet: give it up to 1.5 s.
             for (int i = 0; i < 15 && t[0] != 0 && t[1] < t[0] && !l.isLocked(); i++) Thread.sleep(100);
-            if (l.tryLock(3500, java.util.concurrent.TimeUnit.MILLISECONDS)) l.unlock();
+            if (l.tryLock(2300, java.util.concurrent.TimeUnit.MILLISECONDS)) l.unlock();
         } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
         t[0] = System.nanoTime();
         CallState s = state(sid);

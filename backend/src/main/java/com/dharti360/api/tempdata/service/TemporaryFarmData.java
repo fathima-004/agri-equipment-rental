@@ -64,8 +64,7 @@ public class TemporaryFarmData implements FarmData {
     private List<String> unitsFreeFor(String type, LocalDate from, LocalDate to) {
         Set<String> busy = bookings.findByDayBetweenAndStatusNot(from, to, "CANCELLED").stream()
                 .map(TempBooking::getMachineId).collect(Collectors.toSet());
-        long driversFree = Long.MAX_VALUE;   // a tractor needs an operator on every one of those days
-        for (LocalDate d = from; !d.isAfter(to); d = d.plusDays(1)) driversFree = Math.min(driversFree, drivers.free(type, d));
+        long driversFree = drivers.freeBetween(type, from, to);   // a tractor needs an operator on every one of those days
         return machines.findByTypeOrderById(type).stream().map(TempMachine::getId).filter(u -> !busy.contains(u)).limit(driversFree).toList();
     }
 

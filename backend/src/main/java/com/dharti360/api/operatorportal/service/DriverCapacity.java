@@ -43,6 +43,33 @@ public class DriverCapacity {
         this.types = types; this.login = login; this.seed = seed;
     }
 
+    /** The fewest drivers free for this type on any day from..to: one database read per table, not one per day. */
+    public int freeBetween(String type, LocalDate from, LocalDate to) {
+        Set<String> needsDriver = types.findAll().stream().filter(EquipmentType::isRequiresOperator)
+                .map(EquipmentType::getType).collect(Collectors.toSet());
+        if (!needsDriver.contains(type)) return Integer.MAX_VALUE;
+        List<Operator> crew = operators.findAll().stream().filter(Operator::isComplete).toList();
+        String code = OperatorRoster.code(type);
+        Map<Long, Boolean> drives = crew.stream().collect(Collectors.toMap(Operator::getProfileId, o -> o.equipmentView().contains(code), (x, y) -> x));
+        Map<LocalDate, Set<Long>> offOn = leaves.findByStatusAndLeaveDayBetween(OperatorLeave.APPROVED, from, to).stream()
+                .filter(l -> l.overlaps(OperatorRoster.DAY_START, OperatorRoster.DAY_END))
+                .collect(Collectors.groupingBy(OperatorLeave::getLeaveDay, Collectors.mapping(OperatorLeave::getOperatorId, Collectors.toSet())));
+        Map<String, String> typeOf = machines.findAll().stream().collect(Collectors.toMap(TempMachine::getId, TempMachine::getType));
+        Map<LocalDate, List<String>> bookedOn = bookings.findByDayBetweenAndStatusNot(from, to, "CANCELLED").stream()
+                .filter(b -> needsDriver.contains(typeOf.get(b.getMachineId())))
+                .collect(Collectors.groupingBy(com.dharti360.api.tempdata.model.TempBooking::getDay, Collectors.mapping(b -> typeOf.get(b.getMachineId()), Collectors.toList())));
+        int least = Integer.MAX_VALUE;
+        for (LocalDate d = from; !d.isAfter(to); d = d.plusDays(1)) {
+            Set<Long> off = offOn.getOrDefault(d, Set.of());
+            long onDuty = crew.stream().filter(o -> !off.contains(o.getProfileId())).count();
+            long able = crew.stream().filter(o -> !off.contains(o.getProfileId()) && drives.get(o.getProfileId())).count();
+            List<String> booked = bookedOn.getOrDefault(d, List.of());
+            long sameType = booked.stream().filter(type::equals).count();
+            least = (int) Math.min(least, Math.max(0, Math.min(able - sameType, onDuty - booked.size())));
+        }
+        return least;
+    }
+
     /** How many more bookings of this type the crew can drive on the day; no limit for tools that need no driver. */
     public int free(String type, LocalDate day) {
         Set<String> needsDriver = types.findAll().stream().filter(EquipmentType::isRequiresOperator)
